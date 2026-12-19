@@ -98,7 +98,7 @@ die Defaults gelten nur für lokale Entwicklung.
 ### Container-Befehle
 
 ```bash
-docker exec kassensystem-vdst-web vendor/bin/phpunit tests/unit/   # Tests (Health, Betrag, Labels, Import, Personen, PDF, Versand)
+docker exec kassensystem-vdst-web vendor/bin/phpunit --no-coverage tests/unit/   # Tests (Health, Betrag, Labels, Import, Personen, PDF, Versand)
 docker exec kassensystem-vdst-web php spark migrate                # Migrationen
 docker exec kassensystem-vdst-web php spark routes                 # Routenliste
 docker exec kassensystem-vdst-web php spark abrechnungen:versenden # Abrechnungen an Kassenwart mailen (Issue #37)
@@ -262,7 +262,7 @@ Antwortformat:
 
 - **Main-Branch ist `small`** (nicht `main`). Für Änderungen einen Feature-Branch anlegen.
 - PRs gegen `small` (`gh pr create --base small`); Merge lokal per `git merge --no-ff` + `git push`.
-- Tests: `docker exec kassensystem-vdst-web vendor/bin/phpunit tests/unit/`.
+- Tests: `docker exec kassensystem-vdst-web vendor/bin/phpunit --no-coverage tests/unit/`.
 - Detaillierte Konventionen und Invarianten stehen in [`CLAUDE.md`](CLAUDE.md).
 
 ### Bewusst entfernt – nicht wieder einbauen

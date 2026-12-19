@@ -79,6 +79,31 @@ Empfehlung: `MAILTO=adresse@beispiel.de` als erste Zeile per `crontab -e`.
 Dann kommt bei jedem Deploy und jedem Fehler eine Mail; wenn nichts zu tun
 ist, bleibt das Skript still.
 
+### Raspberry Pi (Produktivbetrieb)
+
+Auf dem Pi liegt das Repo unter `/opt/kassensystem`, Docker braucht `sudo`,
+und das reguläre Backup läuft per systemd-Timer auf den USB-Stick
+`/mnt/kasse-backup`. Einrichtung deshalb mit `sudo`:
+
+```bash
+ssh -t vdst@vdst-raspi.local
+cd /opt/kassensystem
+sudo git fetch --tags origin
+sudo git checkout --detach v1.0.1          # oder neuer
+sudo ./scripts/server-einrichten.sh
+```
+
+Das Skript erkennt dort:
+
+- das DB-Passwort aus dem laufenden Container (keine Eingabe nötig),
+- den eingehängten Stick: Deploy-Backups gehen nach `/mnt/kasse-backup/deploy`,
+  und ein Deploy bricht ab, wenn der Stick fehlt,
+- den vorhandenen systemd-Backup-Timer: kein zusätzlicher Backup-Cron.
+
+Der Auto-Deploy läuft dann in der Crontab von root. Die lokale
+`docker-compose.override.yml` (in `.git/info/exclude`) bleibt unberührt und
+wird von `docker compose` weiter automatisch mitgelesen.
+
 ## Neue Version ausrollen (Alltag)
 
 1. **Änderung per Pull Request.** Im selben PR einen Eintrag in

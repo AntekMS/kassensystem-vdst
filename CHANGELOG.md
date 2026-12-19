@@ -12,6 +12,14 @@ daraus den Abschnitt der neuen Version.
 
 ## [Unreleased]
 
+### Fixed
+- Deploy auf dem Raspberry Pi: Migrationen laufen als `www-data`, damit keine
+  root-eigenen Dateien in `writable/` entstehen; Deploy-Backups landen auf dem
+  Backup-Stick statt auf der SD-Karte und brechen ab, wenn der Stick fehlt.
+- `server-einrichten.sh` übernimmt das DB-Passwort aus dem laufenden Container,
+  legt keinen zweiten Backup-Cron neben einem systemd-Backup-Timer an und sagt
+  klar, wenn es mit `sudo` laufen muss.
+
 ## [1.0.0] - 2026-12-19
 
 Erste versionierte Fassung. Ältere Änderungen sind in der Git-Historie und

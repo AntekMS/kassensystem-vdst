@@ -12,6 +12,8 @@ daraus den Abschnitt der neuen Version.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
 ### Fixed
 - Auto-Deploy: Ein Release, das per `git checkout` ausgecheckt, aber nie
   deployt wurde, gilt nicht mehr als installiert. Als laufend zählt nur, was
@@ -60,6 +62,7 @@ den GitHub-Issues dokumentiert.
 - Ghostscript läuft mit `-dSAFER`, Zeitlimit und nur auf Dateien ab 300 KB;
   das Paket regelmäßig aktualisieren (Image neu bauen).
 
-[Unreleased]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/AntekMS/kassensystem-vdst/releases/tag/v1.0.0

@@ -57,8 +57,10 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   `.deploy-pause` (nach Rollback), `writable/deploy/fehlgeschlagen-<tag>`
   (kein Retry-Loop), `.deploy.env` (DB_PASS, POSIX-quotiert, chmod 600).
   „Laufend" = `writable/deploy/laufend` (Commit, von `deploy.sh` erst nach
-  ERFOLG geschrieben, beim ersten Lauf vor jedem Checkout initialisiert) —
-  NICHT HEAD, denn ein nach dem Checkout gescheiterter Deploy verschiebt HEAD.
+  ERFOLG geschrieben), Rückfall NUR auf den Commit im Versionsstempel, sonst
+  „unbekannt" → deployen. NIE HEAD: ein gescheiterter Deploy oder ein
+  manueller `git checkout` ohne Deploy verschiebt HEAD (Pi 2026-12-19: Code
+  live, Migration/Image/Stempel fehlten, Sidebar „dev").
   Auto-Deploy nur, wenn der Tag den laufenden Stand enthält
   (`git merge-base --is-ancestor`, nie zurück), nur echte `vX.Y.Z`-Tags, still
   bei GitHub-Ausfall. `deploy.sh` übernimmt `CI_ENVIRONMENT`/`app.baseURL`/

@@ -87,10 +87,6 @@ fi
 git rev-parse --verify --quiet "$REF^{commit}" >/dev/null || fehler "Unbekannte Version/Ref: $REF"
 
 VORHER="$(git rev-parse HEAD)"
-# Laufenden Stand für auto-deploy.sh festhalten, falls noch nicht bekannt —
-# vor dem Checkout, damit ein Abbruch ihn nicht verfälscht
-mkdir -p "$REPO_DIR/writable/deploy"
-[ -f "$REPO_DIR/writable/deploy/laufend" ] || echo "$VORHER" > "$REPO_DIR/writable/deploy/laufend"
 ZIEL="$(git rev-parse "$REF^{commit}")"
 echo "Aktuell: $(git describe --tags --always "$VORHER")  →  Ziel: $REF ($(git rev-parse --short "$ZIEL"))"
 

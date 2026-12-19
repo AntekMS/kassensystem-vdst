@@ -180,7 +180,8 @@ class RechnungVersand
         $absaetze = [
             'Hallo ' . $gruss . ',',
             'im Anhang findest du die offene ' . $typName . '-Abrechnung für ' . $monatsName
-                . ' (Excel plus alle Belege als ZIP) — automatisch erzeugt zum Monatsende.',
+                . ' (Excel plus alle Belege als ZIP, größere Belege für den Versand soweit möglich in Graustufen verkleinert)'
+                . ' — automatisch erzeugt zum Monatsende. Die farbigen Originale liegen weiterhin in der Anwendung.',
             'Bitte prüfe die Abrechnung und leite sie an den zuständigen Verantwortlichen weiter. '
                 . 'Der Status in der Anwendung bleibt unverändert; setze ihn dort wie gewohnt selbst auf „eingereicht".',
             self::signatur(),

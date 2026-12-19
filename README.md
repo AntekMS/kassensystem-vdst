@@ -22,6 +22,8 @@ Heimverein (HV) als Excel, ZIP und PDF.
 - **Exporte** – Grundregel: pro Bereich **Excel** und **Komplett-ZIP** (Excel + Beleg-Dateien).
   Zwei bewusste Ergänzungen: Abrechnungen haben zusätzlich eine **PDF-Rechnung** (VDSt-gebrandet,
   ersetzt Excel/ZIP nicht), und die Inventur hat statt des ZIPs einen **PDF-Export**
+  Das Abrechnungs-ZIP gibt es zusätzlich als **„ZIP für E-Mail"**: Belege als verkleinerte
+  Graustufen-Kopien (Fotos über GD, PDFs über Ghostscript), die Originale bleiben unverändert
 - **Schuldenliste** – Forderungen/Verbindlichkeiten pro Person (Freitext-Name)
   mit nachvollziehbarer Historie (z.B. monatliche Getränkerechnungen, Rückzahlungen als
   negativer Betrag) und Getränkestopp-Badge ab 50 € Getränkeschulden; mit Namenssuche,
@@ -131,8 +133,9 @@ beide; einzelne leere Werte lassen nur ihre Zeile weg.
 
 **Automatischer Monats-Versand der Abrechnungen (Issue #37):** Setzt man zusätzlich
 `vdst.kassenwart_email` in der `.env`, schickt `php spark abrechnungen:versenden`
-die je offene AH- und HV-Abrechnung als ZIP (Excel + Belege) an diese Adresse (der
-Status bleibt unverändert). Für den monatlichen Lauf den Host-Wrapper per Cron
+die je offene AH- und HV-Abrechnung als ZIP (Excel + Belege als verkleinerte
+Graustufen-Kopien) an diese Adresse (der Status bleibt unverändert). Nach Änderungen am
+`Dockerfile` (Ghostscript, exif) einmal `docker compose build` und `up -d` ausführen. Für den monatlichen Lauf den Host-Wrapper per Cron
 eintragen (Muster wie `scripts/backup.sh`):
 
 ```

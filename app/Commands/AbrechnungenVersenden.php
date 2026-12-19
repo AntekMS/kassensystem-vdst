@@ -12,7 +12,8 @@ use CodeIgniter\CLI\CLI;
 /**
  * AbrechnungenVersenden - Automatischer Monats-Versand der Abrechnungen (Issue #37)
  *
- * Schickt die offene AH- und HV-Abrechnung als Komplett-ZIP (Excel + alle Belege)
+ * Schickt die offene AH- und HV-Abrechnung als ZIP (Excel + alle Belege als
+ * Graustufen-/Kompressions-Kopien, BelegKompression)
  * per E-Mail an den Kassenwart selbst (vdst.kassenwart_email), der sie prüft und
  * weiterleitet. Der Abrechnungs-Status bleibt bewusst UNVERÄNDERT.
  *
@@ -65,6 +66,15 @@ class AbrechnungenVersenden extends BaseCommand
 
             try {
                 [$inhalt, $dateiname, $mime] = $this->baueAnhang($typ, $abrechnung, $belege);
+
+                if (self::zuGrossFuerMail(strlen($inhalt))) {
+                    CLI::write($typName . ': Anhang ist ' . round(strlen($inhalt) / 1048576, 1)
+                        . ' MB groß — manche Postfächer lehnen Mails über 20 MB ab.', 'yellow');
+                    log_message('warning', 'Auto-Abrechnungsversand ({typ}): Anhang {mb} MB über der Warngrenze', [
+                        'typ' => $typ,
+                        'mb' => round(strlen($inhalt) / 1048576, 1),
+                    ]);
+                }
                 $monatsName                  = $model->getMonatName($abrechnung['abrechnungsmonat']);
                 $mail                        = RechnungVersand::baueAbrechnungMail($typName, $monatsName);
 
@@ -97,6 +107,19 @@ class AbrechnungenVersenden extends BaseCommand
     }
 
     /**
+     * Ab dieser Anhangsgröße droht Ablehnung: Base64 bläht den Anhang um
+     * ~34 % auf, viele Postfächer (Outlook, GMX/web.de) nehmen nur 20 MB,
+     * Gmail 25 MB — 15 MB roh ist die sichere Obergrenze.
+     */
+    public const WARNGRENZE_BYTES = 15 * 1024 * 1024;
+
+    /** Reiner Seam: ist der Anhang zu groß für viele Postfächer? */
+    public static function zuGrossFuerMail(int $bytes): bool
+    {
+        return $bytes > self::WARNGRENZE_BYTES;
+    }
+
+    /**
      * Baut den Mail-Anhang. Aktuell Komplett-ZIP (Excel + Belege). Bewusst in
      * EINER Methode gekapselt: der laut Issue #83 geplante Wechsel auf eine
      * echte PDF-Rechnung soll hier eine lokale Änderung bleiben.
@@ -106,7 +129,8 @@ class AbrechnungenVersenden extends BaseCommand
     private function baueAnhang(string $typ, array $abrechnung, array $belege): array
     {
         ZipHelper::cleanupTempZips();
-        $zipPath = ZipHelper::erstelleBelegeZip($abrechnung, $belege, $typ);
+        // E-Mail-Variante: Graustufen-/Kompressions-Kopien statt Originale
+        $zipPath = ZipHelper::erstelleBelegeZip($abrechnung, $belege, $typ, true);
 
         if (! $zipPath || ! is_file($zipPath)) {
             throw new \RuntimeException('ZIP-Datei konnte nicht erstellt werden.');

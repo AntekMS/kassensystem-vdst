@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y \
     libpng-dev \
     libzip-dev \
     libicu-dev \
+    ghostscript \
     git \
     unzip \
     && rm -rf /var/lib/apt/lists/*
@@ -18,14 +19,18 @@ RUN apt-get update && apt-get install -y \
 # Installiere Composer
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
-# Konfiguriere GD Extension (für Bildbearbeitung)
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg
+# GD mit JPEG/FreeType: configure + install im SELBEN RUN — getrennt ging die
+# configure-Einstellung verloren und GD lief ohne JPEG-Unterstützung
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install gd
 
 # Installiere notwendige PHP-Extensions für MySQL
 RUN docker-php-ext-install mysqli pdo pdo_mysql
 
 # Installiere zusätzliche Extensions die CodeIgniter 4 braucht
-RUN docker-php-ext-install mbstring xml curl gd zip intl
+# exif (+ gd oben): Graustufen-/Kompressions-Kopien der Belege für den
+# E-Mail-Versand (BelegKompression); ghostscript (apt) übernimmt die PDFs
+RUN docker-php-ext-install mbstring xml curl zip intl exif
 
 # Installiere OPcache für bessere Performance
 RUN docker-php-ext-install opcache

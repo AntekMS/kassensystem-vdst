@@ -31,7 +31,7 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   `GetraenkeImportParserTest`, `RechnungPdfTest`, `RechnungVersandTest`,
   `PersonSchluesselTest`, `PersonModelTest`, `GetraenkeImportAufloeserTest`,
   `SchuldPositionTest`, `AbrechnungVersandTest`, `ZipDateinameTest`,
-  `PaginierungTest`, `AhKategorieTest`);
+  `PaginierungTest`, `AhKategorieTest`, `BelegKompressionTest`);
   entspricht `composer test`
 - `docker exec kassensystem-vdst-web php spark migrate` — Migrationen (auch die
   Datei-/Trigger-Cleanup-Migrationen)
@@ -274,7 +274,39 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   Abrechnung, Wert nur aus der Whitelist). Getränke-Import: Coleur-Beleg →
   `interkorporativ`, Bund-Beleg bleibt NULL (keine eindeutige Zuordnung, wird
   in der Vorschau gewählt; Warnhinweis „N Belege ohne Ausgabenkategorie").
-  Backfill der Migration nur für die Import-Coleur-Belege.
+  Backfill der Migration nur für die Import-Coleur-Belege. Das AH²-Abrechnungs-ZIP
+  nummeriert die Beleg-Dateien (`NN_…`) in derselben Gruppen-Reihenfolge wie die
+  Excel (`erstelleBelegeZip`), HV bleibt in Datumsreihenfolge.
+- **Beleg-Kompression für den E-Mail-Versand**: `app/Libraries/BelegKompression.php`
+  erzeugt Graustufen-/Kompressions-KOPIEN der Beleg-Dateien — die Originale in
+  `uploads/belege/` werden NIE verändert (GoBD: Aufbewahrung in bildlicher
+  Übereinstimmung). Parameter aus Recherche zu Dokument-Scans, nicht geraten:
+  Graustufen statt bitonal (verblasste Thermobelege/Stempel), ~200 dpi
+  (`MAX_KANTE` 2400 px, `PDF_DPI` 200), JPEG-Qualität 75. Bilder über GD +
+  `exif` (Speicherbedarf VOR dem Dekodieren per `getimagesize()` +
+  `passtInSpeicher()` prüfen — ein Memory-Limit-Fehler ist fatal und nicht
+  abfangbar; EXIF-Drehung erst auf dem VERKLEINERTEN Bild, ERST spiegeln, DANN
+  drehen; PNG → JPG, ZIP-Name per `ZipHelper::mitEndung()`), PDFs über Ghostscript (`pdfwrite`,
+  `ColorConversionStrategy=Gray`, `-dSAFER`, alle Pfade `escapeshellarg`,
+  `timeout GS_TIMEOUT`). Best-effort: Dateien < `MIN_BYTES` (300 KB), unbekannte
+  Endungen, fehlendes gs/JPEG-GD oder eine Kopie ohne ≥ 5 % Ersparnis
+  (`lohntSich()` — pdfwrite kann VERGRÖSSERN) → `null`, das Original geht ins ZIP.
+  Eingebunden über den optionalen `BelegKompression`-Parameter von
+  `ZipHelper::erstelleArchiv()` (Temp-Kopien erst NACH `$zip->close()` löschen —
+  ZipArchive liest addFile-Quellen erst dort; `finally` räumt auch die
+  Temp-Excel ab, Reste abgebrochener Läufe — `kompakt_*`, `temp_*.xlsx` —
+  entsorgt `cleanupTempZips()`; Texte versprechen bewusst nur „soweit
+  möglich", weil kleine Belege und PDFs ohne gs im Original bleiben) und `erstelleBelegeZip(..., $kompakt)`. Nutzer: der
+  Auto-Versand `abrechnungen:versenden` (immer kompakt, warnt über
+  `AbrechnungenVersenden::WARNGRENZE_BYTES` = 15 MB, weil Base64 ~34 % aufbläht
+  und viele Postfächer bei 20–25 MB ablehnen) und der Download
+  `abrechnungen/{typ}/downloadZip/{id}?kompakt=1` („ZIP für E-Mail" — eine
+  VARIANTE des Komplett-ZIPs, kein drittes Exportformat). SICHERHEIT:
+  Ghostscript hatte wiederholt `-dSAFER`-Umgehungen (zuletzt CVE-2026-125396,
+  in Debian trixie ab `10.05.1~dfsg-1+deb13u2` behoben) → Image regelmäßig neu
+  bauen. Dockerfile: `ghostscript` (apt), `exif`, GD-`configure` + `install` im
+  SELBEN `RUN` (getrennt lief GD ohne JPEG). Override/Abschalten über
+  `vdst.ghostscript` (Beispiel in `env`).
 - **Listen-Paginierung** (Issue #105): Belege-Liste und Kassenbuch laden je Seite
   nur `Config\Pager::$perPage` (25) Zeilen über CI4-`paginate()` (Default-Gruppe,
   `?page=N`). Je Model genau EINE private Filterquelle `wendeFilterAn($filter)`, auf

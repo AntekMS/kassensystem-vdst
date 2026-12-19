@@ -19,7 +19,7 @@ Stand: 2026-10-30. Projekteigene Skills (`.claude/skills/`) gibt es noch keine �
 
 | Skill | Wann | Wie |
 |---|---|---|
-| `superpowers:test-driven-development` | Jeder Bugfix, jeder neue pure Seam (`sollVersenden`, `undoIdsAus`, `emailAktion` …) | Erst den fehlschlagenden Test in `tests/unit/`, ausführen mit `docker exec kassensystem-vdst-web vendor/bin/phpunit tests/unit/`, dann implementieren. Passt zum DB-losen Seam-Muster. |
+| `superpowers:test-driven-development` | Jeder Bugfix, jeder neue pure Seam (`sollVersenden`, `undoIdsAus`, `emailAktion` …) | Erst den fehlschlagenden Test in `tests/unit/`, ausführen mit `docker exec kassensystem-vdst-web vendor/bin/phpunit --no-coverage tests/unit/`, dann implementieren. Passt zum DB-losen Seam-Muster. |
 | `superpowers:executing-plans` | Einen Plan aus `writing-plans` in einer Session abarbeiten | Aufgabe für Aufgabe mit Checkpoints. |
 | `superpowers:subagent-driven-development` / `dispatching-parallel-agents` | Nur für Pakete unabhängiger Tech-Debt-Issues (wie #89–#93) | ⚠️ Worktree-Subagenten können nicht testen (der Container mountet nur den Haupt-Checkout) — Verifikation beim Merge auf `small`. |
 | `superpowers:using-git-worktrees` | Gleicher Vorbehalt; nur für parallele Branches | Meist reicht ein normaler Feature-Branch. |

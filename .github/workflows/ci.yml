@@ -38,8 +38,11 @@ jobs:
       - name: Abhängigkeiten
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      # --no-coverage: phpunit.xml.dist konfiguriert Coverage-Berichte und
+      # failOnWarning="true" — ohne Coverage-Treiber (Xdebug/PCOV) endet der
+      # Lauf sonst trotz grüner Tests mit Exit-Code 1
       - name: PHPUnit
-        run: vendor/bin/phpunit tests/unit/
+        run: vendor/bin/phpunit --no-coverage tests/unit/
 
       - name: Shell-Skripte prüfen
         run: |

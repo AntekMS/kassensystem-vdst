@@ -26,13 +26,16 @@ nachhalten (Schuldenliste + Inventur-Export).
 ## Befehle
 Auf diesem Rechner gibt es **kein Host-PHP/Composer** — alles im laufenden Web-Container
 ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
-- `docker exec kassensystem-vdst-web vendor/bin/phpunit tests/unit/` — Tests
+- `docker exec kassensystem-vdst-web vendor/bin/phpunit --no-coverage tests/unit/` — Tests
   (`HealthTest`, `BetragTest`, `SchuldLabelTest`, `GetraenkeBeglichenTest`,
   `GetraenkeImportParserTest`, `RechnungPdfTest`, `RechnungVersandTest`,
   `PersonSchluesselTest`, `PersonModelTest`, `GetraenkeImportAufloeserTest`,
   `SchuldPositionTest`, `AbrechnungVersandTest`, `ZipDateinameTest`,
   `PaginierungTest`, `AhKategorieTest`, `BelegKompressionTest`, `AppVersionTest`);
-  entspricht `composer test`
+  entspricht `composer test`. `--no-coverage` ist Pflicht: `phpunit.xml.dist` hat
+  `failOnWarning="true"` plus Coverage-Berichte, ohne Xdebug/PCOV endet der Lauf
+  sonst trotz grüner Tests mit Exit-Code 1 (CI rot) — bei Testläufen immer den
+  Exit-Code prüfen, nicht nur die Zusammenfassung
 - `docker exec kassensystem-vdst-web php spark migrate` — Migrationen (auch die
   Datei-/Trigger-Cleanup-Migrationen)
 - `docker exec kassensystem-vdst-web php spark abrechnungen:versenden` — automatischer

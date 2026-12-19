@@ -8,3 +8,12 @@ writable/temp/*
 vendor
 node_modules
 composer.phar
+# Daten gehören nicht ins Image — sie kommen zur Laufzeit per Bind-Mount
+# bzw. Volume (Belege, Backups) und dürfen nicht in Image-Layern landen
+backups
+public/uploads/*
+!public/uploads/.htaccess
+writable/uploads/*
+writable/version.json
+build
+builds

@@ -23,7 +23,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- VDSt Design-System (einzige Theme-Quelle) -->
-    <link href="<?= base_url('css/app.css') ?>?v=11" rel="stylesheet">
+    <link href="<?= base_url('css/app.css') ?>?v=12" rel="stylesheet">
 </head>
 <body class="login-page">
 <div class="login-container">
@@ -88,7 +88,8 @@
         <div class="system-info">
             <strong>VDSt Kassensystem</strong><br>
             Digitales Kassenbuch und Abrechnungssystem<br>
-            <small>Version 1.0 | CodeIgniter 4</small>
+            <small title="<?= esc(\App\Libraries\AppVersion::details(), 'attr') ?>"
+                   data-commit="<?= esc(\App\Libraries\AppVersion::kurzCommit(), 'attr') ?>">Version <?= esc(\App\Libraries\AppVersion::anzeige()) ?></small>
         </div>
     </div>
 </div>

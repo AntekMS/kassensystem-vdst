@@ -1,0 +1,42 @@
+# Changelog
+
+Alle nennenswerten Änderungen am VDSt-Kassensystem stehen in dieser Datei.
+
+Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
+die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
+Ein Release ist ein annotierter Git-Tag `vX.Y.Z`; Ablauf in
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-19
+
+Erste versionierte Fassung. Ältere Änderungen sind in der Git-Historie und
+den GitHub-Issues dokumentiert.
+
+### Added
+- AH²-Ausgabenkategorien je Beleg (Erstellung Semesterprogramme,
+  Stiftungsfest, Thomastag, Veranstaltungen Semesterprogramm, Veranstaltungen
+  Verband, Interkorporatives, Sonstiges); AH²-Abrechnung als Excel und PDF
+  nach Kategorie gegliedert mit Zwischensummen, Kategorie in der
+  Abrechnungs-Vorschau nachtragbar (#109).
+- „ZIP für E-Mail": Belege als verkleinerte Graustufen-Kopien (Fotos über
+  GD, PDFs über Ghostscript); der monatliche Auto-Versand nutzt sie und warnt
+  ab 15 MB Anhang. Die Originale bleiben unverändert.
+- Versionsanzeige in Sidebar und Login-Seite.
+- `scripts/deploy.sh` (Deploy mit Backup-Snapshot, Migration, Smoke-Test) und
+  Runbook `docs/DEPLOY.md`.
+
+### Changed
+- Die Beleg-Dateien im AH²-Abrechnungs-ZIP sind in der Kategorie-Reihenfolge
+  der Excel nummeriert.
+- Docker-Image: Ghostscript und exif ergänzt; GD kann jetzt JPEG (vorher ging
+  die JPEG-Konfiguration beim Bauen verloren). Backups und Beleg-Dateien
+  gelangen nicht mehr ins Image.
+
+### Security
+- Ghostscript läuft mit `-dSAFER`, Zeitlimit und nur auf Dateien ab 300 KB;
+  das Paket regelmäßig aktualisieren (Image neu bauen).
+
+[Unreleased]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/AntekMS/kassensystem-vdst/releases/tag/v1.0.0

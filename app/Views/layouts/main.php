@@ -23,7 +23,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- VDSt Design-System (einzige Theme-Quelle) -->
-    <link href="<?= base_url('css/app.css') ?>?v=11" rel="stylesheet">
+    <link href="<?= base_url('css/app.css') ?>?v=12" rel="stylesheet">
 
     <?= $this->renderSection('styles') ?>
 </head>
@@ -96,6 +96,11 @@
                 </button>
             </form>
         </div>
+    </div>
+    <!-- Laufende Version (writable/version.json vom Deploy, sonst dev + Commit) -->
+    <div class="app-sidebar-version" title="<?= esc(\App\Libraries\AppVersion::details(), 'attr') ?>"
+         data-commit="<?= esc(\App\Libraries\AppVersion::kurzCommit(), 'attr') ?>">
+        VDSt Kassensystem <?= esc(\App\Libraries\AppVersion::anzeige()) ?>
     </div>
 </aside>
 

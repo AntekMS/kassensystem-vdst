@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use App\Libraries\BelegKompression;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -42,6 +43,8 @@ class ZipHelper
      * @param string      $excelName  Name der Excel IM Archiv
      * @param array       $dateien    Liste ['pfad' => absolut, 'name' => Name im Archiv, 'label' => für Fehlerliste]
      * @param callable    $abschluss  fn(array $fehlgeschlagen): ?array{0:string,1:string} — [Dateiname, Inhalt] oder null
+     * @param BelegKompression|null $kompression Graustufen-/Kompressions-Kopien statt
+     *                    der Originale (E-Mail-Variante); null = Originale
      * @return string Pfad zum fertigen Archiv
      * @throws \Exception wenn das Archiv nicht erstellt werden kann
      */
@@ -50,7 +53,8 @@ class ZipHelper
         Spreadsheet $excel,
         string $excelName,
         array $dateien,
-        callable $abschluss
+        callable $abschluss,
+        ?BelegKompression $kompression = null
     ): string {
         $zip = new \ZipArchive();
         $result = $zip->open($zipPfad, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
@@ -66,31 +70,48 @@ class ZipHelper
 
         // 2. Dateien hinzufügen, fehlende sammeln statt abzubrechen
         $fehlgeschlagen = [];
+        // Kompressions-Kopien erst NACH close() löschen — ZipArchive liest
+        // addFile()-Quellen erst beim Schließen
+        $tempKopien = [];
 
-        foreach ($dateien as $datei) {
-            if (!file_exists($datei['pfad'])) {
-                log_message('warning', "Beleg-Datei nicht gefunden: {$datei['pfad']}");
-                $fehlgeschlagen[] = $datei['label'];
-                continue;
+        try {
+            foreach ($dateien as $datei) {
+                if (!file_exists($datei['pfad'])) {
+                    log_message('warning', "Beleg-Datei nicht gefunden: {$datei['pfad']}");
+                    $fehlgeschlagen[] = $datei['label'];
+                    continue;
+                }
+
+                $quelle = $datei['pfad'];
+                $name = $datei['name'];
+                $kopie = $kompression?->komprimiere($quelle, self::tempDir());
+
+                if ($kopie !== null) {
+                    $tempKopien[] = $kopie['pfad'];
+                    $quelle = $kopie['pfad'];
+                    $name = self::mitEndung($name, $kopie['endung']);
+                }
+
+                if (!$zip->addFile($quelle, $name)) {
+                    log_message('error', "Beleg konnte nicht zur ZIP hinzugefügt werden: {$datei['label']}");
+                    $fehlgeschlagen[] = $datei['label'];
+                }
             }
 
-            if (!$zip->addFile($datei['pfad'], $datei['name'])) {
-                log_message('error', "Beleg konnte nicht zur ZIP hinzugefügt werden: {$datei['label']}");
-                $fehlgeschlagen[] = $datei['label'];
+            // 3. Abschlussdatei (Info bzw. Hinweise) — der Aufrufer entscheidet, ob es eine gibt
+            $zusatz = $abschluss($fehlgeschlagen);
+
+            if ($zusatz !== null) {
+                $zip->addFromString($zusatz[0], $zusatz[1]);
             }
-        }
 
-        // 3. Abschlussdatei (Info bzw. Hinweise) — der Aufrufer entscheidet, ob es eine gibt
-        $zusatz = $abschluss($fehlgeschlagen);
-
-        if ($zusatz !== null) {
-            $zip->addFromString($zusatz[0], $zusatz[1]);
-        }
-
-        $zip->close();
-
-        if (file_exists($tempExcelPfad)) {
-            unlink($tempExcelPfad);
+            $zip->close();
+        } finally {
+            foreach (array_merge([$tempExcelPfad], $tempKopien) as $temp) {
+                if (file_exists($temp)) {
+                    unlink($temp);
+                }
+            }
         }
 
         if (!file_exists($zipPfad)) {
@@ -106,14 +127,17 @@ class ZipHelper
      * @param array $abrechnung Die Abrechnungs-Daten
      * @param array $belege Array von Beleg-Daten
      * @param string $typ 'ah' oder 'hv'
+     * @param bool   $kompakt true = E-Mail-Variante: Belege als Graustufen-/
+     *                        Kompressions-Kopien (BelegKompression), Originale
+     *                        bleiben unangetastet
      * @return string|false Pfad zur ZIP-Datei oder false bei Fehler
      */
-    public static function erstelleBelegeZip($abrechnung, $belege, $typ)
+    public static function erstelleBelegeZip($abrechnung, $belege, $typ, bool $kompakt = false)
     {
         try {
             // uniqid statt time() — verhindert Kollisionen bei parallelen
             // Exports innerhalb derselben Sekunde
-            $zipPfad = self::tempDir() . strtoupper($typ) . '_Komplett_' .
+            $zipPfad = self::tempDir() . strtoupper($typ) . ($kompakt ? '_Kompakt_' : '_Komplett_') .
                 $abrechnung['abrechnungsmonat'] . '_' .
                 uniqid('', true) . '.zip';
 
@@ -121,16 +145,38 @@ class ZipHelper
                 $zipPfad,
                 \App\Helpers\ExcelHelper::erstelleAbrechnung($abrechnung, $belege, $typ),
                 strtoupper($typ) . '_Abrechnung_' . $abrechnung['abrechnungsmonat'] . '.xlsx',
-                self::belegDateien($belege),
+                // AH²: Datei-Nummern in derselben Reihenfolge wie die nach
+                // Ausgabenkategorie gegliederte Excel (Issue #109)
+                self::belegDateien($typ === 'ah'
+                    ? array_merge([], ...array_column(ah_kategorie_gruppen($belege), 'belege'))
+                    : $belege),
                 static fn (array $fehlgeschlagen) => [
                     '00_Info.txt',
-                    self::erstelleInfoDatei($abrechnung, $belege, $typ, $fehlgeschlagen),
-                ]
+                    self::erstelleInfoDatei($abrechnung, $belege, $typ, $fehlgeschlagen, $kompakt),
+                ],
+                $kompakt ? new BelegKompression() : null
             );
         } catch (\Exception $e) {
             log_message('error', 'ZipHelper Error: ' . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Pure: tauscht die Endung eines Archiv-Namens (PNG-Beleg → JPG-Kopie).
+     * Unveränderte Endung bleibt unverändert, auch in der Schreibweise.
+     */
+    public static function mitEndung(string $name, string $endung): string
+    {
+        $alt = pathinfo($name, PATHINFO_EXTENSION);
+
+        if (strcasecmp($alt, $endung) === 0 || ($alt === '' && $endung === '')) {
+            return $name;
+        }
+
+        $basis = $alt === '' ? $name : substr($name, 0, -strlen($alt) - 1);
+
+        return $basis . '.' . $endung;
     }
 
     /**
@@ -190,7 +236,7 @@ class ZipHelper
     /**
      * Erstellt eine kompakte Info-Datei für das ZIP-Archiv
      */
-    private static function erstelleInfoDatei($abrechnung, $belege, $typ, array $fehlgeschlageneListe = [])
+    private static function erstelleInfoDatei($abrechnung, $belege, $typ, array $fehlgeschlageneListe = [], bool $kompakt = false)
     {
         $typName = $typ === 'ah' ? 'AH²' : 'Heimverein';
 
@@ -207,7 +253,11 @@ class ZipHelper
             $info .= "\nBegründung:\n" . wordwrap($abrechnung['begruendung'], 58) . "\n";
         }
 
-        $info .= "\nInhalt: Excel-Abrechnung + Ordner 'Belege/' mit allen Original-Dateien.\n";
+        $info .= $kompakt
+            ? "\nInhalt: Excel-Abrechnung + Ordner 'Belege/'. Größere Belege sind für den\n"
+                . "E-Mail-Versand, soweit möglich, als verkleinerte Graustufen-Kopie enthalten;\n"
+                . "die Originale liegen beim Kassenwart.\n"
+            : "\nInhalt: Excel-Abrechnung + Ordner 'Belege/' mit allen Original-Dateien.\n";
 
         if (!empty($fehlgeschlageneListe)) {
             $info .= "\nACHTUNG - folgende Beleg-Dateien wurden nicht gefunden und fehlen im Archiv:\n- "
@@ -218,7 +268,9 @@ class ZipHelper
     }
 
     /**
-     * Löscht alte temporäre ZIP-Dateien (Cleanup)
+     * Löscht alte temporäre Export-Dateien (Cleanup): ZIPs sowie Temp-Excel
+     * und Kompressions-Kopien, die ein abgebrochener Lauf (Fatal Error,
+     * Timeout) liegen gelassen hat — dort greift das finally nicht.
      */
     public static function cleanupTempZips($maxAge = 3600)
     {
@@ -227,7 +279,11 @@ class ZipHelper
             return;
         }
 
-        $files = glob($tempDir . '*.zip');
+        $files = array_merge(
+            glob($tempDir . '*.zip') ?: [],
+            glob($tempDir . 'temp_*.xlsx') ?: [],
+            glob($tempDir . 'kompakt_*') ?: []
+        );
         $now = time();
         $geloescht = 0;
 

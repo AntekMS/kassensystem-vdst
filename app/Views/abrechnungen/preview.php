@@ -59,6 +59,16 @@
                                     </div>
                                 </a>
                             </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center"
+                                   href="<?= base_url('/abrechnungen/' . $typ . '/downloadZip/' . $abrechnung['id'] . '?kompakt=1') ?>">
+                                    <i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>
+                                    <div>
+                                        <strong>ZIP für E-Mail</strong><br>
+                                        <small class="text-muted">Größere Belege verkleinert, in Graustufen</small>
+                                    </div>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 <?php endif; ?>
@@ -375,6 +385,10 @@
                             <a href="<?= base_url('/abrechnungen/' . $typ . '/downloadZip/' . $abrechnung['id']) ?>"
                                class="btn btn-outline-vdst w-100">
                                 <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> ZIP-Archiv herunterladen
+                            </a>
+                            <a href="<?= base_url('/abrechnungen/' . $typ . '/downloadZip/' . $abrechnung['id'] . '?kompakt=1') ?>"
+                               class="btn btn-outline-vdst w-100 mt-2">
+                                <i class="bi bi-envelope-paper" aria-hidden="true"></i> ZIP für E-Mail (Graustufen, verkleinert)
                             </a>
                         </div>
                     </div>

@@ -109,4 +109,10 @@ final class AbrechnungVersandTest extends CIUnitTestCase
 
         $this->assertFalse(AbrechnungenVersenden::sollVersenden($abrechnung, []));
     }
+
+    public function testZuGrossFuerMailAbWarngrenze(): void
+    {
+        $this->assertFalse(AbrechnungenVersenden::zuGrossFuerMail(15 * 1024 * 1024));
+        $this->assertTrue(AbrechnungenVersenden::zuGrossFuerMail(15 * 1024 * 1024 + 1));
+    }
 }

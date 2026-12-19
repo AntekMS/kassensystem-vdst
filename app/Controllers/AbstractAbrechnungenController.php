@@ -431,15 +431,18 @@ abstract class AbstractAbrechnungenController extends BaseController
         }
 
         try {
+            // ?kompakt=1 → E-Mail-Variante mit Graustufen-/Kompressions-Kopien
+            $kompakt = $this->request->getGet('kompakt') === '1';
+
             \App\Helpers\ZipHelper::cleanupTempZips();
-            $zipPath = \App\Helpers\ZipHelper::erstelleBelegeZip($abrechnung, $belege, $this->typ);
+            $zipPath = \App\Helpers\ZipHelper::erstelleBelegeZip($abrechnung, $belege, $this->typ, $kompakt);
 
             if (!$zipPath || !file_exists($zipPath)) {
                 throw new \Exception('ZIP-Datei konnte nicht erstellt werden.');
             }
 
             $filename = strtoupper($this->typ) . '_Belege_' . $abrechnung['abrechnungsmonat'] . '_'
-                . preg_replace('/[^a-zA-Z0-9]/', '_', $abrechnung['titel']) . '.zip';
+                . preg_replace('/[^a-zA-Z0-9]/', '_', $abrechnung['titel']) . ($kompakt ? '_kompakt' : '') . '.zip';
 
             return $this->response->download($zipPath, null, true)
                 ->setFileName($filename)

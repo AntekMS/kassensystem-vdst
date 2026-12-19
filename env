@@ -104,6 +104,13 @@
 
 # vdst.kassenwart_email = 'kassenwart@example.org'
 
+# Graustufen-/Kompressions-Kopien der Belege für den E-Mail-Versand
+# (BelegKompression): PDFs laufen über Ghostscript, das automatisch per
+# `command -v gs` gefunden wird. Hier explizit setzen oder mit leerem Wert
+# die PDF-Kompression abschalten. Ghostscript aktuell halten (Sicherheits-
+# updates, z.B. CVE-2026-125396)!
+# vdst.ghostscript = /usr/bin/gs
+
 # Verbindungszeichen für die Mail-Signatur ("Kassenwart {Zeichen}"), z.B. das
 # Bandzeichen. Ohne diesen Key endet die Signatur schlicht mit "Kassenwart".
 

@@ -94,7 +94,7 @@ class BelegeController extends BaseController
             'beschreibung' => 'required|min_length[3]|max_length[500]',
             'betrag' => 'required|decimal|greater_than[0]',
             'kategorie' => 'required|in_list[normal,ah_berechtigt,hv_berechtigt]',
-            'ah_kategorie' => $this->ahKategorieRegel($daten['kategorie'] ?? null),
+            'ah_kategorie' => $this->ahKategorieRegel(is_string($daten['kategorie'] ?? null) ? $daten['kategorie'] : null),
             'erstattung_person' => 'permit_empty|min_length[2]|max_length[100]',
             'beleg_datei' => 'uploaded[beleg_datei]|max_size[beleg_datei,10240]|ext_in[beleg_datei,pdf,jpg,jpeg,png]|mime_in[beleg_datei,application/pdf,image/jpeg,image/png,image/pjpeg]',
         ]);
@@ -202,7 +202,7 @@ class BelegeController extends BaseController
             'beschreibung' => 'required|min_length[3]|max_length[500]',
             'betrag' => 'required|decimal|greater_than[0]',
             'kategorie' => 'required|in_list[normal,ah_berechtigt,hv_berechtigt]',
-            'ah_kategorie' => $this->ahKategorieRegel($daten['kategorie'] ?? null),
+            'ah_kategorie' => $this->ahKategorieRegel(is_string($daten['kategorie'] ?? null) ? $daten['kategorie'] : null),
             'erstattung_person' => 'permit_empty|min_length[2]|max_length[100]',
         ]);
 

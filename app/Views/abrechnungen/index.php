@@ -157,6 +157,12 @@
                                                                 <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> ZIP-Archiv (alle Belege)
                                                             </a>
                                                         </li>
+                                                        <li>
+                                                            <a class="dropdown-item"
+                                                               href="<?= base_url('/abrechnungen/' . $typ . '/downloadZip/' . $abrechnung['id'] . '?kompakt=1') ?>">
+                                                                <i class="bi bi-envelope-paper" aria-hidden="true"></i> ZIP für E-Mail (Graustufen)
+                                                            </a>
+                                                        </li>
                                                     </ul>
                                                 </div>
                                             <?php endif; ?>

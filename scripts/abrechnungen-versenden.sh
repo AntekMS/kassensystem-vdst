@@ -20,7 +20,7 @@ fehler() {
 }
 
 command -v docker >/dev/null || fehler "docker nicht gefunden"
-docker ps --format '{{.Names}}' | grep -qx "$WEB_CONTAINER" \
+grep -qx "$WEB_CONTAINER" <<< "$(docker ps --format '{{.Names}}')" \
     || fehler "Web-Container '$WEB_CONTAINER' läuft nicht"
 
 echo "[$(date +%Y-%m-%dT%H:%M:%S)] abrechnungen:versenden startet"

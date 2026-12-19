@@ -48,7 +48,7 @@ if [ -n "$UPLOADS_ARCHIV" ]; then
     gzip -t "$UPLOADS_ARCHIV" || fehler "Upload-Archiv $UPLOADS_ARCHIV ist kein gültiges gzip"
 fi
 
-docker ps --format '{{.Names}}' | grep -qx "$DB_CONTAINER" \
+grep -qx "$DB_CONTAINER" <<< "$(docker ps --format '{{.Names}}')" \
     || fehler "DB-Container '$DB_CONTAINER' läuft nicht (docker-compose up -d)"
 
 # ---- 1. Sicherheitsabfrage --------------------------------------------------

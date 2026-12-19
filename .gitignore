@@ -147,3 +147,8 @@ public/uploads/*
 # Versionsstempel vom Deploy (scripts/version-stempel.sh), serverlokal
 writable/version.json
 writable/.version.*
+
+# Server-lokale Deploy-Steuerung (scripts/auto-deploy.sh)
+.deploy.env
+.deploy-pause
+writable/deploy/

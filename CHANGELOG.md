@@ -4,12 +4,13 @@ Alle nennenswerten Änderungen am VDSt-Kassensystem stehen in dieser Datei.
 
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
-Ein Release ist ein annotierter Git-Tag `vX.Y.Z`; Ablauf in
-[`docs/DEPLOY.md`](docs/DEPLOY.md).
+Ein Release ist ein annotierter Git-Tag `vX.Y.Z`, erzeugt vom Workflow
+„Release" auf GitHub; Ablauf in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+Neue Einträge kommen immer unter `[Unreleased]`. Der Release-Workflow macht
+daraus den Abschnitt der neuen Version.
 
 ## [Unreleased]
-
-## [1.0.0] - 2026-12-19
 
 Erste versionierte Fassung. Ältere Änderungen sind in der Git-Historie und
 den GitHub-Issues dokumentiert.
@@ -26,6 +27,9 @@ den GitHub-Issues dokumentiert.
 - Versionsanzeige in Sidebar und Login-Seite.
 - `scripts/deploy.sh` (Deploy mit Backup-Snapshot, Migration, Smoke-Test) und
   Runbook `docs/DEPLOY.md`.
+- Release-Pipeline: Tests auf GitHub bei jedem Push und Pull Request, Release
+  per Knopfdruck auf GitHub, der Server holt neue Releases selbst ab
+  (`scripts/auto-deploy.sh`).
 
 ### Changed
 - Die Beleg-Dateien im AH²-Abrechnungs-ZIP sind in der Kategorie-Reihenfolge
@@ -38,5 +42,4 @@ den GitHub-Issues dokumentiert.
 - Ghostscript läuft mit `-dSAFER`, Zeitlimit und nur auf Dateien ab 300 KB;
   das Paket regelmäßig aktualisieren (Image neu bauen).
 
-[Unreleased]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/AntekMS/kassensystem-vdst/releases/tag/v1.0.0
+[Unreleased]: https://github.com/AntekMS/kassensystem-vdst/commits/small

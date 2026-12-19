@@ -33,7 +33,7 @@ fehler() {
 }
 
 command -v docker >/dev/null || fehler "docker nicht gefunden"
-docker ps --format '{{.Names}}' | grep -qx "$DB_CONTAINER" \
+grep -qx "$DB_CONTAINER" <<< "$(docker ps --format '{{.Names}}')" \
     || fehler "DB-Container '$DB_CONTAINER' läuft nicht"
 [ -d "$REPO_DIR/public/uploads" ] || fehler "Upload-Verzeichnis $REPO_DIR/public/uploads fehlt"
 
@@ -50,7 +50,7 @@ docker exec -e MYSQL_PWD="$DB_PASS" "$DB_CONTAINER" \
 
 [ -s "$DB_DUMP" ] || fehler "DB-Dump $DB_DUMP ist leer"
 gzip -t "$DB_DUMP" || fehler "DB-Dump $DB_DUMP ist kein gültiges gzip"
-zcat < "$DB_DUMP" | tail -1 | grep -q 'Dump completed' \
+grep -q 'Dump completed' <<< "$(zcat < "$DB_DUMP" | tail -1)" \
     || fehler "DB-Dump $DB_DUMP ist unvollständig (kein 'Dump completed')"
 
 # ---- 2. Beleg-Dateien -------------------------------------------------------

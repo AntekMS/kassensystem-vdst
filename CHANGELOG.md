@@ -12,6 +12,12 @@ daraus den Abschnitt der neuen Version.
 
 ## [Unreleased]
 
+### Fixed
+- Auto-Deploy: Ein Release, das per `git checkout` ausgecheckt, aber nie
+  deployt wurde, gilt nicht mehr als installiert. Als laufend zählt nur, was
+  ein erfolgreicher Deploy gestempelt hat; sonst wird deployt (vorher blieben
+  Migrationen, Image und Versionsanzeige aus, Sidebar zeigte „dev").
+
 ## [1.0.1] - 2026-12-19
 
 ### Fixed

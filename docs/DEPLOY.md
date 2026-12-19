@@ -89,9 +89,16 @@ und das reguläre Backup läuft per systemd-Timer auf den USB-Stick
 ssh -t vdst@vdst-raspi.local
 cd /opt/kassensystem
 sudo git fetch --tags origin
-sudo git checkout --detach v1.0.1          # oder neuer
+sudo git checkout --detach v1.0.2          # neuester Tag, nur um die Skripte zu haben
 sudo ./scripts/server-einrichten.sh
+# erster Deploy sofort (sonst übernimmt ihn der Cron binnen 5 Minuten):
+sudo bash -c 'set -a; . ./.deploy.env; set +a; ./scripts/deploy.sh v1.0.2'
 ```
+
+Achtung: Ein `git checkout` allein ist KEIN Deploy. Der Code ist zwar sofort
+live (das Repo ist in den Container eingebunden), aber Image, Migrationen und
+Versionsstempel fehlen, die Sidebar zeigt dann „dev". Immer `deploy.sh`
+laufen lassen.
 
 Das Skript erkennt dort:
 
@@ -159,7 +166,9 @@ Rollback-Befehle aus.
 
 `deploy.sh` schreibt den Commit, der wirklich läuft, erst nach Erfolg nach
 `writable/deploy/laufend`. Scheitert ein Deploy, gilt die alte Version
-weiter als laufend, auch wenn der Code schon ausgecheckt ist.
+weiter als laufend, auch wenn der Code schon ausgecheckt ist. Fehlt die
+Datei, zählt nur der Commit im Versionsstempel; ist auch der nicht da, gilt
+der Stand als unbekannt, und der Auto-Deploy spielt das neueste Release ein.
 
 Das Skript merkt sich die gescheiterte Version in
 `writable/deploy/fehlgeschlagen-<tag>` und versucht sie nicht alle 5 Minuten

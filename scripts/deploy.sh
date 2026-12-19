@@ -38,7 +38,11 @@ cd "$REPO_DIR"
 WEB_SERVICE="${WEB_SERVICE:-kassensystem-web}"
 WEB_CONTAINER="${WEB_CONTAINER:-kassensystem-vdst-web}"
 DB_CONTAINER="${DB_CONTAINER:-kassensystem-vdst-db}"
+# Backup-Ziel: auf dem Pi der USB-Stick (BACKUP_DIR + BACKUP_MOUNT in
+# .deploy.env), nicht die SD-Karte. Exportiert, damit backup.sh dasselbe nutzt.
 BACKUP_DIR="${BACKUP_DIR:-$REPO_DIR/backups}"
+BACKUP_MOUNT="${BACKUP_MOUNT:-}"
+export BACKUP_DIR
 SMOKE_URL="${SMOKE_URL:-http://localhost/auth/login}"   # im Web-Container
 REF="${1:-}"
 
@@ -64,6 +68,11 @@ grep -qx "$DB_CONTAINER" <<< "$LAUFEND"  || fehler "DB-Container $DB_CONTAINER l
 grep -qx "$WEB_CONTAINER" <<< "$LAUFEND" || fehler "Web-Container $WEB_CONTAINER läuft nicht"
 # Nicht committete Änderungen an versionierten Dateien würden beim Checkout
 # überschrieben bzw. blockieren — lieber vorher stoppen
+# Ist ein Backup-Datenträger vorgesehen, muss er eingehängt sein — sonst
+# schriebe das Backup still auf die Systemplatte darunter
+if [ -n "$BACKUP_MOUNT" ]; then
+    mountpoint -q "$BACKUP_MOUNT" || fehler "Backup-Datenträger $BACKUP_MOUNT ist nicht eingehängt"
+fi
 if ! git diff --quiet || ! git diff --cached --quiet; then
     fehler "Arbeitsbaum hat lokale Änderungen (git status) — erst klären, dann deployen"
 fi
@@ -159,7 +168,9 @@ for _ in $(seq 1 30); do
     docker exec "$DB_CONTAINER" mysqladmin ping -h localhost --silent >/dev/null 2>&1 && break
     sleep 2
 done
-docker exec "$WEB_CONTAINER" php spark migrate
+# Als www-data (wie Apache): als root angelegte Log-/Cache-Dateien in
+# writable/ könnte die App danach nicht mehr beschreiben (Linux-Bind-Mount)
+docker exec -u www-data "$WEB_CONTAINER" php spark migrate
 
 # ---- 7. Version + Smoke-Test ------------------------------------------------
 schritt "Version stempeln und Smoke-Test"

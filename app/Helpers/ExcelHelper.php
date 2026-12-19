@@ -136,6 +136,8 @@ class ExcelHelper
      *
      * Der Typ steuert nur Sheet-/Default-Titel, Header-Farbe und — bei HV — den
      * Freitext-Begründungs-Block, der die Tabelle um eine Zeile nach unten schiebt.
+     * AH² gliedert die Belege zusätzlich nach Ausgabenkategorie mit
+     * Zwischensummen (Issue #109, ah_kategorie_gruppen()).
      *
      * @param array  $abrechnung
      * @param array  $belege
@@ -181,21 +183,48 @@ class ExcelHelper
             ->setFillType(Fill::FILL_SOLID)
             ->getStartColor()->setRGB($istHv ? 'FFE4B5' : 'DDDDDD');
 
-        // Belege eintragen
+        // Belege eintragen. AH² gliedert nach Ausgabenkategorie (Issue #109):
+        // je Gruppe eine Titelzeile, die Belege und eine Zwischensumme. HV
+        // bleibt eine flache Liste (eine Gruppe ohne Titel/Zwischensumme).
+        $gruppen = $istHv
+            ? [['label' => null, 'belege' => $belege, 'summe' => 0.0]]
+            : ah_kategorie_gruppen($belege);
+
         $ersteBelegZeile = $headerZeile + 1;
         $zeile = $ersteBelegZeile;
 
-        foreach ($belege as $beleg) {
-            $sheet->setCellValue('A' . $zeile, $beleg['beschreibung']);
-            $sheet->setCellValue('B' . $zeile,
-                \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel(
-                    strtotime($beleg['rechnungsdatum'])
-                )
-            );
-            $sheet->setCellValue('C' . $zeile, $beleg['belegnummer'] ?? '');
-            $sheet->setCellValue('D' . $zeile, $beleg['betrag']);
-            $sheet->setCellValue('E' . $zeile, $beleg['lieferant'] ?: 'Kassenwart');
-            $zeile++;
+        foreach ($gruppen as $gruppe) {
+            if ($gruppe['label'] !== null) {
+                $sheet->setCellValue('A' . $zeile, $gruppe['label']);
+                $sheet->mergeCells('A' . $zeile . ':E' . $zeile);
+                $sheet->getStyle('A' . $zeile)->getFont()->setBold(true);
+                $sheet->getStyle('A' . $zeile . ':E' . $zeile)->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setRGB('F2F2F2');
+                $zeile++;
+            }
+
+            foreach ($gruppe['belege'] as $beleg) {
+                $sheet->setCellValue('A' . $zeile, $beleg['beschreibung']);
+                $sheet->setCellValue('B' . $zeile,
+                    \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel(
+                        strtotime($beleg['rechnungsdatum'])
+                    )
+                );
+                $sheet->setCellValue('C' . $zeile, $beleg['belegnummer'] ?? '');
+                $sheet->setCellValue('D' . $zeile, $beleg['betrag']);
+                $sheet->setCellValue('E' . $zeile, $beleg['lieferant'] ?: 'Kassenwart');
+                $zeile++;
+            }
+
+            if ($gruppe['label'] !== null) {
+                $sheet->setCellValue('A' . $zeile, 'Summe ' . $gruppe['label'] . ':');
+                $sheet->mergeCells('A' . $zeile . ':C' . $zeile);
+                $sheet->getStyle('A' . $zeile)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $sheet->setCellValue('D' . $zeile, $gruppe['summe']);
+                $sheet->getStyle('A' . $zeile . ':D' . $zeile)->getFont()->setBold(true);
+                $zeile++;
+            }
         }
 
         // Gesamtsumme

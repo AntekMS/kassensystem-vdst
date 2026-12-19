@@ -1601,6 +1601,11 @@ class SchuldenController extends BaseController
                     'beschreibung' => 'Getränkerechnung ' . $monatsName . ' – ' . $label,
                     'betrag' => number_format($ergebnis[$key], 2, '.', ''),
                     'kategorie' => 'ah_berechtigt',
+                    // Issue #109: Couleurgetränke zählen laut AH²-Bund als
+                    // „Interkorporatives"; für den Bund-Anteil gibt es keine
+                    // eindeutige Zuordnung → bleibt offen und wird in der
+                    // Abrechnungs-Vorschau gewählt.
+                    'ah_kategorie' => $key === 'coleur' ? 'interkorporativ' : null,
                 ]);
             } catch (\Throwable $e) {
                 $meldungen[] = 'Der ' . $label . '-Beleg konnte nicht angelegt werden: ' . $e->getMessage();

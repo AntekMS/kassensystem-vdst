@@ -100,6 +100,17 @@ class BuchungenController extends BaseController
                 $uploadValidation->setRules([
                     'beleg_datei' => 'uploaded[beleg_datei]|max_size[beleg_datei,10240]|ext_in[beleg_datei,pdf,jpg,jpeg,png]|mime_in[beleg_datei,application/pdf,image/jpeg,image/png,image/pjpeg]',
                     'beleg_rechnungsdatum' => 'required|valid_date',
+                    // Issue #109: AH²-Belege brauchen eine Ausgabenkategorie
+                    'beleg_ah_kategorie' => [
+                        'label' => 'AH²-Ausgabenkategorie',
+                        'rules' => ($daten['beleg_kategorie'] ?? '') === 'ah_berechtigt'
+                            ? 'required|' . ah_kategorie_regel()
+                            : 'permit_empty',
+                        'errors' => [
+                            'required' => 'Bitte für AH²-berechtigte Belege eine Ausgabenkategorie wählen.',
+                            'in_list' => 'Bitte eine gültige AH²-Ausgabenkategorie wählen.',
+                        ],
+                    ],
                 ]);
 
                 if (!$uploadValidation->run($daten)) {
@@ -115,6 +126,7 @@ class BuchungenController extends BaseController
                         'betrag' => $daten['betrag'],
                         'lieferant' => $daten['beleg_lieferant'] ?: null,
                         'kategorie' => $daten['beleg_kategorie'] ?: 'normal',
+                        'ah_kategorie' => $daten['beleg_ah_kategorie'] ?? null,
                         'notizen' => 'Automatisch erstellt bei Buchung',
                     ]);
                 } catch (\Exception $e) {

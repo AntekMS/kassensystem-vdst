@@ -79,6 +79,120 @@ if (!function_exists('kategorie_label')) {
     }
 }
 
+if (!function_exists('ah_kategorie_optionen')) {
+    /**
+     * Ausgabenkategorien für AH²-berechtigte Belege (Issue #109) — EINZIGE
+     * Quelle der Schlüssel/Labels. Reihenfolge = Reihenfolge der Gruppen in
+     * den AH²-Abrechnungs-Exporten (Excel/PDF/Vorschau).
+     *
+     * @return array<string, string>
+     */
+    function ah_kategorie_optionen(): array
+    {
+        return [
+            'semesterprogramm_erstellung' => 'Erstellung Semesterprogramme',
+            'stiftungsfest' => 'Stiftungsfest',
+            'thomastag' => 'Thomastag',
+            'veranstaltung_semesterprogramm' => 'Veranstaltungen Semesterprogramm',
+            'veranstaltung_verband' => 'Veranstaltungen Verband',
+            'interkorporativ' => 'Interkorporatives',
+            'sonstiges' => 'Sonstiges',
+        ];
+    }
+}
+
+if (!function_exists('ah_kategorie_label')) {
+    /** NULL (Altbeleg/noch nicht zugeordnet) → „Ohne Kategorie". */
+    function ah_kategorie_label(?string $ahKategorie): string
+    {
+        if ($ahKategorie === null || $ahKategorie === '') {
+            return 'Ohne Kategorie';
+        }
+
+        return ah_kategorie_optionen()[$ahKategorie] ?? $ahKategorie;
+    }
+}
+
+if (!function_exists('ah_kategorie_regel')) {
+    /** CI4-Validierungsregel `in_list[...]` über die Whitelist. */
+    function ah_kategorie_regel(): string
+    {
+        return 'in_list[' . implode(',', array_keys(ah_kategorie_optionen())) . ']';
+    }
+}
+
+if (!function_exists('ah_kategorie_fuer_speichern')) {
+    /**
+     * Normalisiert die AH²-Ausgabenkategorie vor dem Speichern: nur
+     * AH²-berechtigte Belege tragen eine (gültige) Kategorie, alle anderen
+     * immer NULL — so bleibt nach einem Kategoriewechsel nichts Veraltetes
+     * stehen.
+     */
+    function ah_kategorie_fuer_speichern(?string $kategorie, $ahKategorie): ?string
+    {
+        if ($kategorie !== 'ah_berechtigt' || !is_string($ahKategorie)) {
+            return null;
+        }
+
+        return array_key_exists($ahKategorie, ah_kategorie_optionen()) ? $ahKategorie : null;
+    }
+}
+
+if (!function_exists('ah_kategorie_gruppen')) {
+    /**
+     * Gruppiert Belege nach AH²-Ausgabenkategorie (Issue #109) — gemeinsame
+     * Grundlage von Abrechnungs-Excel, -PDF und -Vorschau. Gruppen in der
+     * Reihenfolge von ah_kategorie_optionen(), leere Gruppen entfallen,
+     * Belege ohne (gültige) Kategorie landen zuletzt in „Ohne Kategorie"
+     * (schluessel NULL). Reihenfolge der Belege innerhalb einer Gruppe
+     * bleibt erhalten.
+     *
+     * @param list<array<string, mixed>> $belege
+     * @return list<array{schluessel: ?string, label: string, belege: list<array<string, mixed>>, summe: float}>
+     */
+    function ah_kategorie_gruppen(array $belege): array
+    {
+        $gruppen = [];
+
+        foreach (array_keys(ah_kategorie_optionen()) as $schluessel) {
+            $gruppen[$schluessel] = [];
+        }
+        $ohne = [];
+
+        foreach ($belege as $beleg) {
+            $schluessel = $beleg['ah_kategorie'] ?? null;
+
+            if (is_string($schluessel) && isset($gruppen[$schluessel])) {
+                $gruppen[$schluessel][] = $beleg;
+            } else {
+                $ohne[] = $beleg;
+            }
+        }
+
+        $ergebnis = [];
+        $gruppen[''] = $ohne;
+
+        foreach ($gruppen as $schluessel => $gruppenBelege) {
+            if ($gruppenBelege === []) {
+                continue;
+            }
+
+            $schluessel = $schluessel === '' ? null : (string) $schluessel;
+            $ergebnis[] = [
+                'schluessel' => $schluessel,
+                'label' => ah_kategorie_label($schluessel),
+                'belege' => $gruppenBelege,
+                'summe' => round(array_sum(array_map(
+                    static fn ($beleg): float => (float) ($beleg['betrag'] ?? 0),
+                    $gruppenBelege
+                )), 2),
+            ];
+        }
+
+        return $ergebnis;
+    }
+}
+
 if (!function_exists('beleg_status_optionen')) {
     /**
      * @return array<string, string>

@@ -178,6 +178,38 @@
             </div>
         </div>
 
+        <?php if ($typ === 'ah' && $kategorie_gruppen !== []): ?>
+            <!-- Aufschlüsselung nach AH²-Ausgabenkategorie (Issue #109) — gleiche
+                 Gruppierung wie Excel/PDF (ah_kategorie_gruppen) -->
+            <?php $ohneKategorie = array_values(array_filter($kategorie_gruppen, static fn ($g) => $g['schluessel'] === null)); ?>
+            <?php if ($ohneKategorie !== []): ?>
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <?= count($ohneKategorie[0]['belege']) ?> Beleg(e) ohne Ausgabenkategorie — sie erscheinen in
+                    Excel und PDF unter „Ohne Kategorie".
+                    <?= $kategorie_editierbar ? 'Bitte unten in der Spalte „Kategorie" zuordnen.' : '' ?>
+                </div>
+            <?php endif; ?>
+            <div class="card mb-4">
+                <div class="card-header">
+                    <strong>Ausgaben nach Kategorie</strong>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                        <?php foreach ($kategorie_gruppen as $gruppe): ?>
+                            <tr>
+                                <td><?= esc($gruppe['label']) ?></td>
+                                <td class="text-muted"><?= count($gruppe['belege']) ?> Beleg(e)</td>
+                                <td class="text-end"><?= esc(formatiere_betrag($gruppe['summe'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <!-- Belege-Tabelle -->
         <div class="card">
             <div class="card-header table-vdst">
@@ -202,6 +234,9 @@
                                 <th>Datum</th>
                                 <th>Beschreibung</th>
                                 <th>Bezugsquelle</th>
+                                <?php if ($typ === 'ah'): ?>
+                                    <th>Kategorie</th>
+                                <?php endif; ?>
                                 <th class="text-end">Betrag</th>
                                 <th class="text-center">Aktionen</th>
                             </tr>
@@ -223,6 +258,29 @@
                                     <td>
                                         <?= $beleg['lieferant'] ? esc($beleg['lieferant']) : '<span class="text-muted">-</span>' ?>
                                     </td>
+                                    <?php if ($typ === 'ah'): ?>
+                                        <td>
+                                            <?php if ($kategorie_editierbar): ?>
+                                                <form method="post" action="<?= base_url('/abrechnungen/ah/belegKategorie/' . $abrechnung['id']) ?>">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="beleg_id" value="<?= (int) $beleg['id'] ?>">
+                                                    <select name="ah_kategorie" class="form-select form-select-sm js-autosubmit"
+                                                            aria-label="Ausgabenkategorie für Beleg <?= esc($beleg['belegnummer'], 'attr') ?>">
+                                                        <?php if (empty($beleg['ah_kategorie'])): ?>
+                                                            <option value="" selected>Kategorie wählen…</option>
+                                                        <?php endif; ?>
+                                                        <?php foreach (ah_kategorie_optionen() as $value => $label): ?>
+                                                            <option value="<?= esc($value, 'attr') ?>" <?= ($beleg['ah_kategorie'] ?? '') === $value ? 'selected' : '' ?>>
+                                                                <?= esc($label) ?>
+                                                            </option>
+                                                        <?php endforeach; ?>
+                                                    </select>
+                                                </form>
+                                            <?php else: ?>
+                                                <?= esc(ah_kategorie_label($beleg['ah_kategorie'] ?? null)) ?>
+                                            <?php endif; ?>
+                                        </td>
+                                    <?php endif; ?>
                                     <td class="text-end">
                                         <strong><?= number_format($beleg['betrag'], 2, ',', '.') ?> €</strong>
                                     </td>
@@ -242,7 +300,7 @@
                             </tbody>
                             <tfoot class="table-light">
                             <tr>
-                                <th colspan="4" class="text-end">Gesamtsumme:</th>
+                                <th colspan="<?= $typ === 'ah' ? 5 : 4 ?>" class="text-end">Gesamtsumme:</th>
                                 <th class="text-end">
                                     <strong class="betrag-gross">
                                         <?= number_format($abrechnung['gesamtsumme'], 2, ',', '.') ?> €

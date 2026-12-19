@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\ConnectionInterface;
 use CodeIgniter\Model;
+use CodeIgniter\Validation\ValidationInterface;
 
 /**
  * BelegModel - Herzstück des Kassensystems
@@ -25,7 +27,7 @@ class BelegModel extends Model
         'belegnummer', 'rechnungsdatum', 'eingabedatum', 'beschreibung',
         'betrag', 'lieferant', 'erstattung_person', 'dateiname_original',
         'dateiname_system', 'dateipfad', 'dateityp', 'dateigroesse',
-        'kategorie', 'status', 'notizen'
+        'kategorie', 'ah_kategorie', 'status', 'notizen'
     ];
 
     protected $useTimestamps = true;
@@ -39,6 +41,14 @@ class BelegModel extends Model
         'kategorie' => 'required|in_list[normal,ah_berechtigt,hv_berechtigt]',
         'status' => 'in_list[erfasst,in_abrechnung,abgerechnet,bezahlt]'
     ];
+
+    public function __construct(?ConnectionInterface &$db = null, ?ValidationInterface $validation = null)
+    {
+        // Whitelist kommt aus dem label_helper (Issue #109) — keine zweite Liste
+        $this->validationRules['ah_kategorie'] = 'permit_empty|' . ah_kategorie_regel();
+
+        parent::__construct($db, $validation);
+    }
 
     protected $validationMessages = [
         'rechnungsdatum' => [

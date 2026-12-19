@@ -31,7 +31,7 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   `GetraenkeImportParserTest`, `RechnungPdfTest`, `RechnungVersandTest`,
   `PersonSchluesselTest`, `PersonModelTest`, `GetraenkeImportAufloeserTest`,
   `SchuldPositionTest`, `AbrechnungVersandTest`, `ZipDateinameTest`,
-  `PaginierungTest`);
+  `PaginierungTest`, `AhKategorieTest`);
   entspricht `composer test`
 - `docker exec kassensystem-vdst-web php spark migrate` — Migrationen (auch die
   Datei-/Trigger-Cleanup-Migrationen)
@@ -109,7 +109,8 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   Vereins-Bankverbindung `vdst.bank_*` aus der `.env`; EINZIGE Quelle dieser Keys,
   genutzt vom Mailtext `RechnungVersand::baueMail` UND dem allgemeinen Rechnungs-PDF;
   `konfiguriert` hängt allein an der IBAN), `seiten_bereich_text()` (Issue #105 —
-  Bereichsanzeige „26–50 von 112" über dem Pager der Listen).
+  Bereichsanzeige „26–50 von 112" über dem Pager der Listen), die
+  `ah_kategorie_*()`-Familie (Issue #109, s.u. „AH²-Ausgabenkategorien").
 - **Design-System** (Issue #47): `public/css/app.css` ist die EINZIGE Theme-Quelle,
   eingebunden von `layouts/main.php` und `auth/login.php` (Cache-Buster `?v=N` bei
   CSS-Änderungen hochzählen). Tokens: Vereinsfarben (`--vdst-rot` #dc143c nur als
@@ -192,7 +193,11 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   `Last-Modified` mitbekommt, kein `Cache-Control`):
   `confirmDelete()`, `showMessage()`, Export-Toasts; Views binden Verhalten per CSS-Klasse
   `js-autosubmit` (Filter-Selects), `js-betrag-format` (Betrag-Eingaben) bzw.
-  `js-auto-dismiss` (Issue #103 — Banner, die nach 5 s automatisch zugehen) —
+  `js-auto-dismiss` (Issue #103 — Banner, die nach 5 s automatisch zugehen) bzw.
+  `js-ah-kategorie-schalter` (Issue #109 — Kategorie-Select mit `data-ziel`
+  blendet die AH²-Ausgabenkategorie nur bei `ah_berechtigt` ein und macht sie
+  dann `required`; `data-pflicht="nein"` lässt das `required` weg, z.B. im
+  optional ausgeblendeten Beleg-Block der Buchung) —
   solche Handler NICHT wieder inline in Views duplizieren.
   `js-auto-dismiss` ist bewusst **Opt-in** und sitzt NUR an den drei
   Flash-Bannern in `layouts/main.php`: vorher war es ein Opt-out
@@ -240,6 +245,36 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   `RechnungPdf::inventur()` + `$typ === 'inventur'` im geteilten Template
   `pdf/rechnung.php` — gleiche Datengrundlage wie das Excel, sekundärer
   `.btn-outline-vdst`-Button neben dem primären Excel-Download).
+- **AH²-Ausgabenkategorien** (Issue #109): AH²-berechtigte Belege tragen
+  zusätzlich `belege.ah_kategorie` (VARCHAR, NULL; Migration
+  `2026-12-19-000001_BelegeAhKategorie`) — Erstellung Semesterprogramme,
+  Stiftungsfest, Thomastag, Veranstaltungen Semesterprogramm, Veranstaltungen
+  Verband, Interkorporatives (inkl. Couleurgetränke), Sonstiges. Bewusst
+  VARCHAR statt ENUM: die EINZIGE Whitelist ist `ah_kategorie_optionen()`
+  (label_helper; Reihenfolge = Gruppen-Reihenfolge der Exporte), daraus
+  `ah_kategorie_regel()` (`in_list[...]`, auch im `BelegModel`-Konstruktor),
+  `ah_kategorie_label()` (NULL → „Ohne Kategorie") und
+  `ah_kategorie_fuer_speichern($kategorie,$wert)` — INVARIANTE: nur bei
+  `kategorie='ah_berechtigt'` steht ein gültiger Wert drin, sonst immer NULL;
+  alle Insert-/Update-Pfade (`BelegUpload::speichereMitAblage`,
+  `BelegeController::update`, Abrechnungs-Nachtrag) laufen da durch. Pflicht
+  bei AH² in Beleg anlegen/bearbeiten und beim Beleg-Upload der Buchung
+  (serverseitig; `BelegeController::ahKategorieRegel()`). Gruppierung
+  `ah_kategorie_gruppen($belege)` (pure, `AhKategorieTest`) ist die gemeinsame
+  Grundlage von AH²-Abrechnungs-Excel (`ExcelHelper::erstelleAbrechnung`:
+  Gruppentitel + Belege + Zwischensumme je Kategorie, „Ohne Kategorie"
+  zuletzt; HV bleibt flach), -PDF (`RechnungPdf::abrechnung(..., $nachKategorie)`
+  → `$gruppen` im Template, `true` nur für AH²) und der Vorschau-Karte
+  „Ausgaben nach Kategorie". Nachtragen: Belege in einer Abrechnung sind
+  gesperrt (nur `erfasst` editierbar) — daher setzt die AH²-Vorschau die
+  Kategorie je Beleg per Auto-Submit-Select
+  (`POST abrechnungen/ah/belegKategorie/{id}` →
+  `AbstractAbrechnungenController::belegKategorie`, nur AH² (HV → 404), nur
+  bei nicht eingereichter/bezahlter Abrechnung, nur für Belege DIESER
+  Abrechnung, Wert nur aus der Whitelist). Getränke-Import: Coleur-Beleg →
+  `interkorporativ`, Bund-Beleg bleibt NULL (keine eindeutige Zuordnung, wird
+  in der Vorschau gewählt; Warnhinweis „N Belege ohne Ausgabenkategorie").
+  Backfill der Migration nur für die Import-Coleur-Belege.
 - **Listen-Paginierung** (Issue #105): Belege-Liste und Kassenbuch laden je Seite
   nur `Config\Pager::$perPage` (25) Zeilen über CI4-`paginate()` (Default-Gruppe,
   `?page=N`). Je Model genau EINE private Filterquelle `wendeFilterAn($filter)`, auf

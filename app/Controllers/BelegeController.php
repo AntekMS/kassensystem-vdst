@@ -94,6 +94,7 @@ class BelegeController extends BaseController
             'beschreibung' => 'required|min_length[3]|max_length[500]',
             'betrag' => 'required|decimal|greater_than[0]',
             'kategorie' => 'required|in_list[normal,ah_berechtigt,hv_berechtigt]',
+            'ah_kategorie' => $this->ahKategorieRegel($daten['kategorie'] ?? null),
             'erstattung_person' => 'permit_empty|min_length[2]|max_length[100]',
             'beleg_datei' => 'uploaded[beleg_datei]|max_size[beleg_datei,10240]|ext_in[beleg_datei,pdf,jpg,jpeg,png]|mime_in[beleg_datei,application/pdf,image/jpeg,image/png,image/pjpeg]',
         ]);
@@ -117,6 +118,7 @@ class BelegeController extends BaseController
                 'lieferant' => $daten['lieferant'] ?: null,
                 'erstattung_person' => $daten['erstattung_person'] ?: null,
                 'kategorie' => $daten['kategorie'],
+                'ah_kategorie' => $daten['ah_kategorie'] ?? null,
                 'notizen' => $daten['notizen'] ?: null,
             ]);
 
@@ -200,6 +202,7 @@ class BelegeController extends BaseController
             'beschreibung' => 'required|min_length[3]|max_length[500]',
             'betrag' => 'required|decimal|greater_than[0]',
             'kategorie' => 'required|in_list[normal,ah_berechtigt,hv_berechtigt]',
+            'ah_kategorie' => $this->ahKategorieRegel($daten['kategorie'] ?? null),
             'erstattung_person' => 'permit_empty|min_length[2]|max_length[100]',
         ]);
 
@@ -217,6 +220,7 @@ class BelegeController extends BaseController
             'lieferant' => $daten['lieferant'] ?: null,
             'erstattung_person' => $daten['erstattung_person'] ?: null,
             'kategorie' => $daten['kategorie'],
+            'ah_kategorie' => ah_kategorie_fuer_speichern($daten['kategorie'], $daten['ah_kategorie'] ?? null),
             'notizen' => $daten['notizen'] ?: null,
         ];
 
@@ -492,7 +496,9 @@ class BelegeController extends BaseController
             $sheet->setCellValue('D' . $row, $beleg['beschreibung']);
             $sheet->setCellValue('E' . $row, $beleg['betrag']);
             $sheet->setCellValue('F' . $row, $beleg['lieferant'] ?: '-');
-            $sheet->setCellValue('G' . $row, kategorie_label($beleg['kategorie']));
+            // AH²-Belege mit Ausgabenkategorie (Issue #109), z.B. „AH² berechtigt – Stiftungsfest"
+            $sheet->setCellValue('G' . $row, kategorie_label($beleg['kategorie'])
+                . ($beleg['kategorie'] === 'ah_berechtigt' ? ' – ' . ah_kategorie_label($beleg['ah_kategorie'] ?? null) : ''));
             $sheet->setCellValue('H' . $row, beleg_status_label($beleg['status']));
             $sheet->setCellValue('I' . $row, $beleg['notizen'] ?: '-');
             $sheet->setCellValue('J' . $row, strtoupper($beleg['dateityp']));
@@ -532,4 +538,22 @@ class BelegeController extends BaseController
         $sheet->getStyle('E' . $gesamtRow)->getNumberFormat()->setFormatCode('#,##0.00 "€"');
     }
 
+    /**
+     * Validierungsregel für die AH²-Ausgabenkategorie (Issue #109): Pflicht
+     * bei AH²-berechtigten Belegen, sonst ignoriert (beim Speichern ohnehin
+     * auf NULL normalisiert).
+     *
+     * @return array{label: string, rules: string, errors: array<string, string>}
+     */
+    private function ahKategorieRegel(?string $kategorie): array
+    {
+        return [
+            'label' => 'AH²-Ausgabenkategorie',
+            'rules' => $kategorie === 'ah_berechtigt' ? 'required|' . ah_kategorie_regel() : 'permit_empty',
+            'errors' => [
+                'required' => 'Bitte für AH²-berechtigte Belege eine Ausgabenkategorie wählen.',
+                'in_list' => 'Bitte eine gültige AH²-Ausgabenkategorie wählen.',
+            ],
+        ];
+    }
 }

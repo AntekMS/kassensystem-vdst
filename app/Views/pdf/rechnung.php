@@ -104,6 +104,16 @@ $formatiereAnzahl = static function ($anzahl): string {
         border-bottom: none;
         font-weight: bold;
     }
+    /* AH²-Ausgabenkategorien (Issue #109): Gruppentitel + Zwischensumme */
+    table.posten tr.gruppe td {
+        background: #f2f2f2;
+        font-weight: bold;
+        padding-top: 8px;
+    }
+    table.posten tr.zwischensumme td {
+        font-weight: bold;
+        text-align: right;
+    }
     .hinweis {
         margin-top: 22px;
         font-size: 10px;
@@ -332,15 +342,29 @@ $formatiereAnzahl = static function ($anzahl): string {
             </tr>
         </thead>
         <tbody>
-            <?php foreach ($belege as $beleg): ?>
-                <?php $belegTs = !empty($beleg['rechnungsdatum']) ? strtotime($beleg['rechnungsdatum']) : false; ?>
-                <tr>
-                    <td><?= esc($beleg['beschreibung'] ?? '') ?></td>
-                    <td><?= esc($belegTs !== false ? date('d.m.Y', $belegTs) : '') ?></td>
-                    <td><?= esc($beleg['belegnummer'] ?? '') ?></td>
-                    <td class="betrag-spalte"><?= esc(formatiere_betrag((float) ($beleg['betrag'] ?? 0))) ?></td>
-                    <td><?= esc(!empty($beleg['lieferant']) ? $beleg['lieferant'] : 'Kassenwart') ?></td>
-                </tr>
+            <?php foreach ($gruppen as $gruppe): ?>
+                <?php if ($gruppe['label'] !== null): ?>
+                    <tr class="gruppe">
+                        <td colspan="5"><?= esc($gruppe['label']) ?></td>
+                    </tr>
+                <?php endif; ?>
+                <?php foreach ($gruppe['belege'] as $beleg): ?>
+                    <?php $belegTs = !empty($beleg['rechnungsdatum']) ? strtotime($beleg['rechnungsdatum']) : false; ?>
+                    <tr>
+                        <td><?= esc($beleg['beschreibung'] ?? '') ?></td>
+                        <td><?= esc($belegTs !== false ? date('d.m.Y', $belegTs) : '') ?></td>
+                        <td><?= esc($beleg['belegnummer'] ?? '') ?></td>
+                        <td class="betrag-spalte"><?= esc(formatiere_betrag((float) ($beleg['betrag'] ?? 0))) ?></td>
+                        <td><?= esc(!empty($beleg['lieferant']) ? $beleg['lieferant'] : 'Kassenwart') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if ($gruppe['label'] !== null): ?>
+                    <tr class="zwischensumme">
+                        <td colspan="3">Summe <?= esc($gruppe['label']) ?></td>
+                        <td class="betrag-spalte"><?= esc(formatiere_betrag((float) $gruppe['summe'])) ?></td>
+                        <td></td>
+                    </tr>
+                <?php endif; ?>
             <?php endforeach; ?>
             <?php if ($belege === []): ?>
                 <tr><td colspan="5">Keine Belege in dieser Abrechnung.</td></tr>

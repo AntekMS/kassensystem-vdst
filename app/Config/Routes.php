@@ -108,6 +108,7 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
             $routes->get('edit/(:num)', "{$controller}::edit/$1");
             $routes->post('update/(:num)', "{$controller}::update/$1");
             $routes->get('preview/(:num)', "{$controller}::preview/$1");
+            $routes->post('belegKategorie/(:num)', "{$controller}::belegKategorie/$1");
             $routes->post('changeStatus/(:num)', "{$controller}::changeStatus/$1");
             $routes->get('exportExcel/(:num)', "{$controller}::exportExcel/$1");
             $routes->get('exportPdf/(:num)', "{$controller}::exportPdf/$1");

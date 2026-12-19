@@ -16,7 +16,9 @@ Heimverein (HV) als Excel, ZIP und PDF.
   Rechnungsdatum (`YYYY-MM-DD-NNN`) und Ablage nach `uploads/belege/YYYY/MM/`
 - **AH²- und HV-Abrechnungen** mit AJAX-Beleg-Zuordnung; HV zusätzlich mit Freitext-Begründung.
   Per 1 Klick lassen sich alle verfügbaren Belege übernehmen („Alle hinzufügen" bzw.
-  Checkbox beim Erstellen)
+  Checkbox beim Erstellen). AH²-Belege tragen eine **Ausgabenkategorie** (Stiftungsfest,
+  Thomastag, Interkorporatives, …); Excel und PDF der AH²-Abrechnung sind danach gegliedert,
+  mit Zwischensumme je Kategorie (Issue #109)
 - **Exporte** – Grundregel: pro Bereich **Excel** und **Komplett-ZIP** (Excel + Beleg-Dateien).
   Zwei bewusste Ergänzungen: Abrechnungen haben zusätzlich eine **PDF-Rechnung** (VDSt-gebrandet,
   ersetzt Excel/ZIP nicht), und die Inventur hat statt des ZIPs einen **PDF-Export**

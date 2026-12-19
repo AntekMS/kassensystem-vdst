@@ -17,3 +17,7 @@ writable/uploads/*
 writable/version.json
 build
 builds
+# Server-lokale Deploy-Steuerung — enthält DB_PASS, nie ins Image
+.deploy.env
+.deploy-pause
+writable/deploy

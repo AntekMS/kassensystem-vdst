@@ -1,8 +1,37 @@
 # Deploy und Releases
 
-Wie eine neue Version ohne Datenverlust auf den Server kommt. Gilt für das
-Docker-Setup aus `docker-compose.yml`. Backup und Wiederherstellung im
-Detail: [`BACKUP.md`](BACKUP.md).
+Wie eine neue Version von der Entwicklung auf den Server kommt, ohne
+Datenverlust. Gilt für das Docker-Setup aus `docker-compose.yml`. Backup und
+Wiederherstellung im Detail: [`BACKUP.md`](BACKUP.md).
+
+## Die Pipeline auf einen Blick
+
+```
+Pull Request ──► CI (Tests) ──► Merge nach small
+                                     │
+        GitHub → Actions → „Release" → Stufe wählen (patch/minor/major)
+                                     │
+             Tests ──► CHANGELOG + Tag vX.Y.Z ──► GitHub-Release
+                                     │
+   Server (Cron, alle 5 Min): neues Release? ──► deploy.sh ──► live
+```
+
+- **CI** (`.github/workflows/ci.yml`): Unit-Tests und ShellCheck bei jedem
+  Push auf `small` und jedem Pull Request.
+- **Release** (`.github/workflows/release.yml`): ein Knopf auf GitHub. Macht
+  aus `[Unreleased]` im Changelog die neue Version, setzt den Tag und
+  veröffentlicht das GitHub-Release, aber nur wenn die Tests grün sind.
+- **Auto-Deploy** (`scripts/auto-deploy.sh` per Cron auf dem Server): holt
+  ein neues, veröffentlichtes Release ab und führt `scripts/deploy.sh` aus.
+
+Warum der Server die Releases selbst abholt, statt dass GitHub sich auf dem
+Server anmeldet:
+
+- Der Server braucht keinen offenen Port und keinen SSH-Zugang von außen.
+  Das funktioniert auch hinter einem Heimrouter.
+- Bei GitHub liegen keine Server-Schlüssel oder Passwörter.
+- Kein selbst gehosteter GitHub-Runner auf dem Server: das Repo ist
+  öffentlich, und fremde Pull Requests könnten dort sonst Code ausführen.
 
 ## Wo die Daten liegen (und warum ein Deploy sie nicht anfasst)
 
@@ -10,71 +39,88 @@ Detail: [`BACKUP.md`](BACKUP.md).
 |---|---|---|
 | Datenbank | Docker-Volume `kassensystem_mysql_data` | DB-Container wird nicht neu gestartet; **nie** `docker compose down -v` |
 | Beleg-Dateien | `public/uploads/` (Bind-Mount) | git-ignoriert, Checkout lässt sie liegen |
-| Konfiguration | `.env` | git-ignoriert |
+| Konfiguration | `.env`, `.deploy.env` | git- und docker-ignoriert |
 | Backups | `backups/` | git-ignoriert |
-| Logs, Sessions, Versionsstempel | `writable/` | git-ignoriert |
+| Logs, Sessions, Versionsstempel, Deploy-Status | `writable/` | git-ignoriert |
 
 Vor jedem Deploy zieht `scripts/deploy.sh` trotzdem ein Backup und legt eine
 eigene Kopie unter `backups/pre-deploy/<zeitstempel>/` ab, inklusive des
 vorherigen Commits. Ein Code-Rollback macht Migrationen nicht rückgängig;
 dafür ist dieser Snapshot da.
 
-## Release erstellen (Entwicklungsrechner)
+## Einmalige Einrichtung
 
-1. Feature-Branches per PR nach `small` mergen (siehe `CLAUDE.md`, Workflow).
-2. In `CHANGELOG.md` den Abschnitt `[Unreleased]` in `[X.Y.Z] - JJJJ-MM-TT`
-   umbenennen, einen neuen leeren `[Unreleased]` anlegen, die Links unten
-   anpassen und auf `small` committen.
-   Versionsnummer nach SemVer: Fehlerbehebung → Patch (`1.0.1`), neue Funktion
-   → Minor (`1.1.0`), inkompatible Änderung (z.B. neue Pflicht-Keys in `.env`)
-   → Major (`2.0.0`).
-3. Annotierten Tag setzen und pushen:
-   ```bash
-   git checkout small && git pull
-   git tag -a v1.0.0 -m "Release 1.0.0"
-   git push origin v1.0.0
-   ```
+### GitHub
 
-## Deploy (Server)
+- **Settings → Actions → General → Workflow permissions:** „Read and write
+  permissions" ist nicht nötig, der Release-Workflow fordert sich
+  `contents: write` selbst an. Falls `small` per Branch-Protection gesperrt
+  ist, muss GitHub Actions dort pushen dürfen.
+- **Settings → Actions → General → Fork pull request workflows:**
+  „Require approval for all outside collaborators" (Standard) beibehalten.
 
-Im Repo-Verzeichnis auf dem Server:
+### Server
+
+Voraussetzungen: das Repo ist per `git clone` vom GitHub-Repo ausgecheckt,
+die Container laufen, `.env` ist eingerichtet. Dann im Repo-Verzeichnis:
 
 ```bash
-DB_PASS=… ./scripts/deploy.sh v1.0.0
+git fetch --tags origin
+git checkout --detach origin/small          # einmalig, um die Skripte zu haben
+./scripts/server-einrichten.sh
 ```
 
-Ohne Argument nimmt das Skript den neuesten Tag `v*`. Es bricht ab, wenn
-lokale Änderungen an versionierten Dateien vorliegen oder ein Container
-nicht läuft. Ablauf:
+Das Skript prüft die Voraussetzungen, fragt das DB-Passwort verdeckt ab
+(landet in `.deploy.env`, nur für den eigenen Benutzer lesbar) und trägt zwei
+Cron-Jobs ein: Auto-Deploy alle 5 Minuten und, falls noch keiner existiert,
+das tägliche Backup um 02:00. Mehrfaches Ausführen schadet nicht.
 
-1. Backup (`scripts/backup.sh`) und Snapshot nach `backups/pre-deploy/`
-2. `git checkout --detach <tag>`
-3. Image neu bauen, nur den Web-Container neu starten
-4. `composer install` im Container (`--no-dev` bei `CI_ENVIRONMENT=production`)
-5. `php spark migrate`
-6. Version stempeln (`writable/version.json`) und Smoke-Test: die
-   Login-Seite muss antworten und die neue Version zeigen
+Empfehlung: `MAILTO=adresse@beispiel.de` als erste Zeile per `crontab -e`.
+Dann kommt bei jedem Deploy und jedem Fehler eine Mail; wenn nichts zu tun
+ist, bleibt das Skript still.
 
-Bei einem Abbruch gibt das Skript die passenden Rollback-Befehle aus.
+## Neue Version ausrollen (Alltag)
 
-### Erster Deploy mit diesem Skript
+1. **Änderung per Pull Request.** Im selben PR einen Eintrag in
+   `CHANGELOG.md` unter `## [Unreleased]` ergänzen (`### Added`,
+   `### Changed`, `### Fixed`, …). Die CI muss grün sein, dann nach `small`
+   mergen.
+2. **Release auslösen.** GitHub → *Actions* → *Release* → *Run workflow*,
+   Branch `small`, Stufe wählen:
 
-Auf dem Server liegt `deploy.sh` noch nicht. Einmalig direkt aus dem Tag
-starten:
+   | Stufe | Wann | Beispiel |
+   |---|---|---|
+   | `patch` | Fehlerbehebung | 1.0.0 → 1.0.1 |
+   | `minor` | neue Funktion | 1.0.1 → 1.1.0 |
+   | `major` | man muss umdenken oder `.env` anpassen; auch das allererste Release | 1.1.0 → 2.0.0 |
+
+   Ist `[Unreleased]` leer, bricht der Workflow ab, statt ein leeres Release
+   zu bauen.
+3. **Warten.** Spätestens nach 5 Minuten holt der Server das Release ab.
+   Danach zeigen Sidebar und Login-Seite die neue Version.
+
+## Manueller Deploy
+
+Für den ersten Deploy, eine bestimmte Version oder wenn der Cron pausiert:
 
 ```bash
-cd /pfad/zu/kassensystem-vdst
+set -a; . ./.deploy.env; set +a
+./scripts/deploy.sh v1.0.0           # ohne Argument: neuester Tag
+```
+
+Ist `deploy.sh` auf dem Server noch gar nicht vorhanden, direkt aus dem Tag:
+
+```bash
 git fetch --tags origin
 DB_PASS=… bash <(git show v1.0.0:scripts/deploy.sh) v1.0.0
 ```
 
-Für Version 1.0.0 gilt zusätzlich:
-
-- Das `Dockerfile` hat sich geändert (Ghostscript, exif, GD mit JPEG). Das
-  Skript baut das Image ohnehin neu; das dauert beim ersten Mal einige Minuten.
-- Neue Migration `BelegeAhKategorie` (Spalte `belege.ah_kategorie`).
-- `.env` braucht keine neuen Pflicht-Keys. Optional: `vdst.ghostscript`
-  (Beispiel in `env`).
+Ablauf von `deploy.sh`: Vorabprüfungen (bricht bei lokalen Änderungen ab) →
+Backup und Snapshot → `git checkout --detach <tag>` → Image bauen, nur den
+Web-Container neu starten → `composer install` (`--no-dev` in Produktion) →
+`php spark migrate` → Versionsstempel → Smoke-Test (Login-Seite muss den
+neuen Commit zeigen). Bei jedem Abbruch gibt es die passenden
+Rollback-Befehle aus.
 
 ## Prüfen nach dem Deploy
 
@@ -82,16 +128,47 @@ Für Version 1.0.0 gilt zusätzlich:
 - Ein Beleg-PDF öffnen, eine Abrechnungs-Vorschau öffnen.
 - `docker exec kassensystem-vdst-web php spark migrate:status` zeigt alle
   Migrationen als gelaufen.
+- Log: `writable/deploy/auto-deploy.log`.
+
+## Wenn ein automatischer Deploy scheitert
+
+`deploy.sh` schreibt den Commit, der wirklich läuft, erst nach Erfolg nach
+`writable/deploy/laufend`. Scheitert ein Deploy, gilt die alte Version
+weiter als laufend, auch wenn der Code schon ausgecheckt ist.
+
+Das Skript merkt sich die gescheiterte Version in
+`writable/deploy/fehlgeschlagen-<tag>` und versucht sie nicht alle 5 Minuten
+erneut. Ursache im Log nachsehen, beheben, dann die Markierung löschen:
+
+```bash
+rm writable/deploy/fehlgeschlagen-v1.2.0
+```
+
+Meist ist der bessere Weg aber ein neues Patch-Release mit der Korrektur.
+
+Weitere Fälle, in denen der Auto-Deploy bewusst nichts tut:
+
+- **Release enthält den laufenden Stand nicht**, z.B. weil auf dem Server
+  ein neuerer Stand von Hand ausgecheckt ist. Das wäre ein Rückschritt. Das
+  Log meldet es einmal (`writable/deploy/uebersprungen-<tag>`), danach bleibt
+  es still. Lösung: manuell `./scripts/deploy.sh <tag>`.
+- **GitHub nicht erreichbar:** still, der nächste Lauf versucht es erneut.
+- **Tag ohne veröffentlichtes Release** oder Vorabversion (`v1.3.0-rc1`):
+  wird ignoriert.
 
 ## Rollback
 
 ```bash
+# 0. Auto-Deploy anhalten, sonst spielt er die neue Version wieder ein
+touch .deploy-pause
+
 # 1. Code zurück (Commit steht in backups/pre-deploy/<zeitstempel>/vorheriger-commit.txt)
 git checkout --detach <vorheriger-commit>
 docker compose up -d --build --no-deps kassensystem-web
 
 # 2. Nur wenn Migrationen gelaufen sind: DB auf den Snapshot zurück
-DB_PASS=… ./scripts/restore.sh backups/pre-deploy/<zeitstempel>/db_<datum>.sql.gz
+set -a; . ./.deploy.env; set +a
+./scripts/restore.sh backups/pre-deploy/<zeitstempel>/db_<datum>.sql.gz
 
 # 3. Versionsanzeige angleichen
 ./scripts/version-stempel.sh
@@ -101,6 +178,8 @@ DB_PASS=… ./scripts/restore.sh backups/pre-deploy/<zeitstempel>/db_<datum>.sql
 Safety-Dump an. Achtung: Alles, was nach dem Deploy in der Anwendung erfasst
 wurde, geht mit dem DB-Restore verloren. Deshalb direkt nach dem Deploy
 prüfen und erst dann weiterarbeiten.
+
+Wenn die Korrektur als neues Release bereitsteht: `rm .deploy-pause`.
 
 ## Versionsanzeige
 
@@ -123,5 +202,5 @@ schreibt (`AppVersion`). Anzeige:
 | noch kein Release-Tag / kein Stempel | `dev` | Entwicklungsstand ohne Release · Commit |
 
 Das `+3` ist das SemVer-Build-Metadatum: eine vierte Versionsstelle
-(`1.0.0.3`) sieht SemVer nicht vor. Auf dem Server sollte immer ein Release
-ohne `+` laufen, weil `deploy.sh` Tags ausrollt.
+(`1.0.0.3`) sieht SemVer nicht vor. Auf dem Server läuft immer ein Release
+ohne `+`, weil nur Tags ausgerollt werden.

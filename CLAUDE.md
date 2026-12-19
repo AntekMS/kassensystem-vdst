@@ -42,12 +42,31 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
 - `docker exec kassensystem-vdst-web php -l <datei>` — Syntax-Check einzelner Dateien
 - Smoke-Test/Login-Flow: `curl` gegen `http://localhost/...` **im Container** (CSRF-Token
   aus der Login-Seite lesen, `vdst.master_password` aus `.env`).
-- Deploy: `DB_PASS=… ./scripts/deploy.sh vX.Y.Z` auf dem **Host** des Servers
-  (Backup + Snapshot `backups/pre-deploy/`, Checkout des Tags, Image bauen,
-  nur Web-Container neu, composer, migrate, Versionsstempel, Smoke-Test).
-  Releases = annotierter Tag `vX.Y.Z` (SemVer) + Abschnitt in `CHANGELOG.md`
-  (Keep a Changelog). Runbook inkl. Rollback und erstem Deploy: `docs/DEPLOY.md`.
-  NIE `docker compose down -v` (löscht das DB-Volume).
+- Release-Pipeline (Runbook `docs/DEPLOY.md`): CI `.github/workflows/ci.yml`
+  (PHPUnit + ShellCheck, GitHub-gehosteter Runner — KEIN self-hosted Runner,
+  Repo ist öffentlich); Release per Knopf `.github/workflows/release.yml`
+  (workflow_dispatch, Stufe patch/minor/major → `scripts/release-vorbereiten.sh`
+  macht aus `[Unreleased]` die Version, dann Commit + annotierter Tag `vX.Y.Z`
+  atomar auf `small` + GitHub-Release; nur auf genau dem getesteten SHA);
+  der Server holt veröffentlichte Releases selbst ab (`scripts/auto-deploy.sh`
+  per Cron alle 5 Min, Pull-Prinzip: keine Server-Secrets bei GitHub, kein
+  offener Port) und führt `deploy.sh` AUS DEM ZIEL-TAG aus. Steuerung:
+  `.deploy-pause` (nach Rollback), `writable/deploy/fehlgeschlagen-<tag>`
+  (kein Retry-Loop), `.deploy.env` (DB_PASS, POSIX-quotiert, chmod 600).
+  „Laufend" = `writable/deploy/laufend` (Commit, von `deploy.sh` erst nach
+  ERFOLG geschrieben, beim ersten Lauf vor jedem Checkout initialisiert) —
+  NICHT HEAD, denn ein nach dem Checkout gescheiterter Deploy verschiebt HEAD.
+  Auto-Deploy nur, wenn der Tag den laufenden Stand enthält
+  (`git merge-base --is-ancestor`, nie zurück), nur echte `vX.Y.Z`-Tags, still
+  bei GitHub-Ausfall. `deploy.sh` übernimmt `CI_ENVIRONMENT`/`app.baseURL`/
+  `DB_PASS` aus dem LAUFENDEN Container (compose-Defaults wären development/
+  localhost, unter Cron fehlen die Shell-Variablen).
+  Einrichtung: `scripts/server-einrichten.sh`. Manuell:
+  `./scripts/deploy.sh vX.Y.Z` (Backup + Snapshot `backups/pre-deploy/`,
+  Checkout des Tags, Image bauen, nur Web-Container neu, composer, migrate,
+  Versionsstempel, Smoke-Test über `data-commit`). NIE `docker compose down -v`
+  (löscht das DB-Volume). Shell-Skripte: `grep -q` nie hinter einer Pipe
+  (SC2337, pipefail-SIGPIPE) — `grep -q … <<< "$(…)"`.
 - Backup/Restore: `./scripts/backup.sh` bzw. `./scripts/restore.sh <dump.sql.gz>` laufen
   auf dem **Host** (kein Host-PHP nötig — sie treiben `docker exec` gegen den DB-Container;
   der Web-Container hat keinen MySQL-Client). `--no-tablespaces` im mysqldump ist Absicht
@@ -59,6 +78,9 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   dann lokal `git merge --no-ff` in `small` + `git push`; `Closes #N` im PR-Body schließt
   das Issue beim Merge automatisch.
 - Issues: Labels `priority: hoch|mittel|niedrig`, `security`, `tech-debt`, `Big Update`.
+- **Changelog-Pflicht**: jeder PR mit sichtbarer Änderung ergänzt `CHANGELOG.md`
+  unter `## [Unreleased]` (Keep a Changelog: `### Added/Changed/Fixed/Security`).
+  Ohne Eintrag bricht der Release-Workflow ab (kein leeres Release).
 - Passende Claude-Code-Skills (wann/wo/wie) und vorgeschlagene Projekt-Skills: `docs/SKILLS.md`.
 - **Doku aktuell halten**: Nach **jeder** abgeschlossenen Aufgabe diese `CLAUDE.md` (und
   bei Bedarf die `README.md`) auf den neuesten Stand bringen — geänderte Architektur,

@@ -287,13 +287,13 @@ find writable/temp/zip/ -name "*.zip" -mtime +1 -delete
 
 Details (Cron-Einrichtung, Recovery-Runbook, Test-Restore): [`docs/BACKUP.md`](docs/BACKUP.md).
 
-**Deploy einer neuen Version** (auf dem Server, Backup und Migration inklusive):
+**Neue Version live bringen:** Änderung per Pull Request (mit Eintrag unter
+`[Unreleased]` in `CHANGELOG.md`) nach `small` mergen, dann auf GitHub
+*Actions → Release → Run workflow* mit Stufe `patch`, `minor` oder `major`. Der Server
+holt das Release innerhalb von 5 Minuten selbst ab (Backup und Migration inklusive).
+Manuell geht es mit `./scripts/deploy.sh v1.0.0`.
 
-```bash
-DB_PASS=… ./scripts/deploy.sh v1.0.0
-```
-
-Releases, erster Deploy und Rollback: [`docs/DEPLOY.md`](docs/DEPLOY.md). Änderungen je Version:
+Einrichtung, erster Deploy und Rollback: [`docs/DEPLOY.md`](docs/DEPLOY.md). Änderungen je Version:
 [`CHANGELOG.md`](CHANGELOG.md). Die laufende Version steht in der Sidebar und auf der Login-Seite.
 
 Vor jedem Deploy mit `php spark migrate`: DB-Dump ziehen und `public/uploads/` kopieren

@@ -57,8 +57,11 @@ else
     fehler "weder 'docker compose' noch 'docker-compose' gefunden"
 fi
 [ -f .env ] || fehler ".env fehlt — Vorlage: env"
-docker ps --format '{{.Names}}' | grep -qx "$DB_CONTAINER"  || fehler "DB-Container $DB_CONTAINER läuft nicht"
-docker ps --format '{{.Names}}' | grep -qx "$WEB_CONTAINER" || fehler "Web-Container $WEB_CONTAINER läuft nicht"
+# grep -q liest aus <<< statt aus einer Pipe: mit pipefail kann ein
+# vorzeitig beendetes grep sonst per SIGPIPE einen Fehler vortäuschen (SC2337)
+LAUFEND="$(docker ps --format '{{.Names}}')"
+grep -qx "$DB_CONTAINER" <<< "$LAUFEND"  || fehler "DB-Container $DB_CONTAINER läuft nicht"
+grep -qx "$WEB_CONTAINER" <<< "$LAUFEND" || fehler "Web-Container $WEB_CONTAINER läuft nicht"
 # Nicht committete Änderungen an versionierten Dateien würden beim Checkout
 # überschrieben bzw. blockieren — lieber vorher stoppen
 if ! git diff --quiet || ! git diff --cached --quiet; then
@@ -68,14 +71,36 @@ fi
 git fetch --tags origin
 
 if [ -z "$REF" ]; then
-    REF="$(git tag --list 'v[0-9]*' --sort=-version:refname | head -1)"
+    REF="$(git tag --list 'v*' --sort=-version:refname \
+        | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p || true)"
     [ -n "$REF" ] || fehler "Kein Release-Tag (v*) gefunden — Tag angeben: ./scripts/deploy.sh <tag>"
 fi
 git rev-parse --verify --quiet "$REF^{commit}" >/dev/null || fehler "Unbekannte Version/Ref: $REF"
 
 VORHER="$(git rev-parse HEAD)"
+# Laufenden Stand für auto-deploy.sh festhalten, falls noch nicht bekannt —
+# vor dem Checkout, damit ein Abbruch ihn nicht verfälscht
+mkdir -p "$REPO_DIR/writable/deploy"
+[ -f "$REPO_DIR/writable/deploy/laufend" ] || echo "$VORHER" > "$REPO_DIR/writable/deploy/laufend"
 ZIEL="$(git rev-parse "$REF^{commit}")"
 echo "Aktuell: $(git describe --tags --always "$VORHER")  →  Ziel: $REF ($(git rev-parse --short "$ZIEL"))"
+
+# Laufende Konfiguration übernehmen: docker-compose.yml setzt CI_ENVIRONMENT,
+# app.baseURL und DB_PASS aus Shell-Variablen mit Entwicklungs-Defaults
+# (development, localhost). Unter Cron fehlen diese Variablen — ohne diese
+# Übernahme liefe die Produktion nach dem Neustart im development-Modus.
+# Schon VOR dem Backup, damit backup.sh das richtige DB_PASS bekommt.
+laufende_env() {
+    # awk liest alles (kein vorzeitig geschlossenes Rohr unter pipefail) und
+    # vergleicht exakt (app.baseURL enthält einen Punkt)
+    docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$WEB_CONTAINER" \
+        | awk -v k="$1=" 'index($0, k) == 1 && !f { print substr($0, length(k) + 1); f = 1 }'
+}
+CI_ENVIRONMENT="${CI_ENVIRONMENT:-$(laufende_env CI_ENVIRONMENT)}"
+APP_BASEURL="${APP_BASEURL:-$(laufende_env app.baseURL)}"
+DB_PASS="${DB_PASS:-$(laufende_env DB_PASS)}"
+export CI_ENVIRONMENT APP_BASEURL DB_PASS
+echo "Übernommen: CI_ENVIRONMENT=$CI_ENVIRONMENT, app.baseURL=$APP_BASEURL"
 
 # ---- 2. Backup + Snapshot ---------------------------------------------------
 schritt "Backup"
@@ -150,8 +175,12 @@ for _ in $(seq 1 15); do
     sleep 2
 done
 [ -n "$SEITE" ] || fehler "Smoke-Test: $SMOKE_URL antwortet nicht"
-echo "$SEITE" | grep -qF "data-commit=\"$KURZ_COMMIT\"" \
+grep -qF "data-commit=\"$KURZ_COMMIT\"" <<< "$SEITE" \
     || fehler "Smoke-Test: Login-Seite zeigt nicht den neuen Stand $VERSION ($KURZ_COMMIT)"
+
+# Laufender Stand für scripts/auto-deploy.sh — erst nach ERFOLG
+mkdir -p "$REPO_DIR/writable/deploy"
+echo "$ZIEL" > "$REPO_DIR/writable/deploy/laufend"
 
 FERTIG=1
 schritt "Fertig: $VERSION läuft (Snapshot: $SNAPSHOT)"

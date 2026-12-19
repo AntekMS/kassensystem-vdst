@@ -1,0 +1,47 @@
+# Tests bei jedem Push auf small und bei jedem Pull Request — und als
+# Vorstufe des Release-Workflows (workflow_call). GitHub-gehosteter Runner:
+# das Repo ist öffentlich, ein selbst gehosteter Runner auf dem Server würde
+# Fremd-PRs Code auf dem Server ausführen lassen.
+name: CI
+
+on:
+  push:
+    branches: [small]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Unit-Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Actions auf Commit-SHA gepinnt (Schutz vor manipulierten Tags)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          extensions: gd, exif, intl, zip, mbstring, mysqli
+          tools: composer
+          coverage: none
+
+      - name: Abhängigkeiten
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PHPUnit
+        run: vendor/bin/phpunit tests/unit/
+
+      - name: Shell-Skripte prüfen
+        run: |
+          for f in scripts/*.sh; do bash -n "$f"; done
+          shellcheck --severity=warning scripts/*.sh

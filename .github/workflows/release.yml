@@ -1,0 +1,82 @@
+# Release per Knopfdruck: Actions → „Release" → „Run workflow" → Stufe wählen.
+#
+#   patch = Fehlerbehebung (1.0.0 → 1.0.1)
+#   minor = neue Funktion  (1.0.1 → 1.1.0)
+#   major = Umdenken nötig (1.1.0 → 2.0.0), auch für das allererste Release
+#
+# Ablauf: Tests (CI) → CHANGELOG [Unreleased] wird zur neuen Version →
+# Commit + annotierter Tag auf small → GitHub-Release mit den Notizen.
+# Der Server holt das Release danach selbst ab (scripts/auto-deploy.sh) —
+# deshalb braucht dieser Workflow KEINEN Server-Zugang und keine Secrets.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      stufe:
+        description: 'Art der Änderung'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Version taggen und veröffentlichen
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Sichtbar scheitern statt still übersprungen zu werden
+      - name: Nur von small
+        if: github.ref != 'refs/heads/small'
+        run: |
+          echo "::error::Release nur von Branch small starten (gewählt: $GITHUB_REF_NAME)"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # genau der Commit, den der Test-Job geprüft hat — ist small
+          # inzwischen weitergelaufen, scheitert der Push unten sicher
+          # (kein Fast-Forward), statt Ungetestetes zu releasen
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Changelog und Version vorbereiten
+        id: version
+        env:
+          STUFE: ${{ inputs.stufe }}
+        run: |
+          version="$(./scripts/release-vorbereiten.sh "$STUFE" "$RUNNER_TEMP/notizen.md" | tail -1)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Commit, Tag und Push
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "Release $VERSION"
+          git tag -a "$VERSION" -m "Release $VERSION"
+          # atomar: Branch und Tag kommen zusammen an oder gar nicht
+          git push --atomic origin HEAD:small "$VERSION"
+
+      - name: GitHub-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "$VERSION" --title "$VERSION" --notes-file "$RUNNER_TEMP/notizen.md" --verify-tag

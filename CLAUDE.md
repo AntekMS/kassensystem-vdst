@@ -31,7 +31,7 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   `GetraenkeImportParserTest`, `RechnungPdfTest`, `RechnungVersandTest`,
   `PersonSchluesselTest`, `PersonModelTest`, `GetraenkeImportAufloeserTest`,
   `SchuldPositionTest`, `AbrechnungVersandTest`, `ZipDateinameTest`,
-  `PaginierungTest`, `AhKategorieTest`, `BelegKompressionTest`);
+  `PaginierungTest`, `AhKategorieTest`, `BelegKompressionTest`, `AppVersionTest`);
   entspricht `composer test`
 - `docker exec kassensystem-vdst-web php spark migrate` — Migrationen (auch die
   Datei-/Trigger-Cleanup-Migrationen)
@@ -42,6 +42,12 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
 - `docker exec kassensystem-vdst-web php -l <datei>` — Syntax-Check einzelner Dateien
 - Smoke-Test/Login-Flow: `curl` gegen `http://localhost/...` **im Container** (CSRF-Token
   aus der Login-Seite lesen, `vdst.master_password` aus `.env`).
+- Deploy: `DB_PASS=… ./scripts/deploy.sh vX.Y.Z` auf dem **Host** des Servers
+  (Backup + Snapshot `backups/pre-deploy/`, Checkout des Tags, Image bauen,
+  nur Web-Container neu, composer, migrate, Versionsstempel, Smoke-Test).
+  Releases = annotierter Tag `vX.Y.Z` (SemVer) + Abschnitt in `CHANGELOG.md`
+  (Keep a Changelog). Runbook inkl. Rollback und erstem Deploy: `docs/DEPLOY.md`.
+  NIE `docker compose down -v` (löscht das DB-Volume).
 - Backup/Restore: `./scripts/backup.sh` bzw. `./scripts/restore.sh <dump.sql.gz>` laufen
   auf dem **Host** (kein Host-PHP nötig — sie treiben `docker exec` gegen den DB-Container;
   der Web-Container hat keinen MySQL-Client). `--no-tablespaces` im mysqldump ist Absicht
@@ -307,6 +313,19 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   bauen. Dockerfile: `ghostscript` (apt), `exif`, GD-`configure` + `install` im
   SELBEN `RUN` (getrennt lief GD ohne JPEG). Override/Abschalten über
   `vdst.ghostscript` (Beispiel in `env`).
+- **Versionsanzeige**: `App\Libraries\AppVersion` liest AUSSCHLIESSLICH
+  `writable/version.json` (geschrieben von `scripts/version-stempel.sh` per
+  `git describe --tags --always --dirty --match 'v[0-9]*'`, atomar per tmp+mv,
+  git-/docker-ignoriert) — kein git-Aufruf pro Request. Fallback ohne Stempel
+  (Entwicklung): Anzeige „dev", Commit per reinem Dateilesen aus `.git/HEAD`/
+  loose ref/`packed-refs` nur im Tooltip. Anzeige menschenlesbar nach SemVer
+  (`zerlege()` parst die describe-Ausgabe): Release „v1.0.0", Stand nach dem
+  Release „v1.0.0+3" (SemVer-Build-Metadatum = Änderungen danach — KEINE
+  vierte Versionsstelle), Commit-Hash nur im Tooltip. Stempelwerte werden beim Lesen auf
+  `[\w.\-+]` gekürzt, Ausgabe trotzdem mit `esc()`. Angezeigt in
+  `.app-sidebar-version` (unter dem Sidebar-Fuß, `main.php`) und auf der
+  Login-Seite, Tooltip mit Commit + Datum (`details()`). Pure Seams
+  `parseStempel`/`anzeigeAus`/`detailsAus`/`commitAusGit` → `AppVersionTest`.
 - **Listen-Paginierung** (Issue #105): Belege-Liste und Kassenbuch laden je Seite
   nur `Config\Pager::$perPage` (25) Zeilen über CI4-`paginate()` (Default-Gruppe,
   `?page=N`). Je Model genau EINE private Filterquelle `wendeFilterAn($filter)`, auf

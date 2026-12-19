@@ -256,6 +256,16 @@ body {
     white-space: nowrap;
 }
 
+/* Laufende Version unter dem Sidebar-Fuß (AppVersion) */
+.app-sidebar-version {
+    padding: 0 1.15rem .75rem;
+    font-size: .72rem;
+    color: rgba(var(--vdst-weiss-rgb), .5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Mobile Topbar (nur unter lg sichtbar) */
 .app-topbar {
     background: var(--chrome-schwarz);

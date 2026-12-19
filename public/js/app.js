@@ -105,6 +105,27 @@ function bindAutoSubmit(select) {
     });
 }
 
+// Blendet die AH²-Ausgabenkategorie (Issue #109) nur bei „AH² berechtigt" ein.
+// Das Kategorie-Select trägt data-ziel (id des Wrappers); mit data-pflicht="nein"
+// wird das Feld nicht HTML-required (z.B. im optional ausgeblendeten Beleg-Block
+// der Buchung — dort prüft nur der Server).
+function bindAhKategorieSchalter(schalter) {
+    const ziel = document.getElementById(schalter.dataset.ziel);
+    if (!ziel) {
+        return;
+    }
+    const feld = ziel.querySelector('select');
+    const sync = function () {
+        const aktiv = schalter.value === 'ah_berechtigt';
+        ziel.style.display = aktiv ? '' : 'none';
+        if (feld && schalter.dataset.pflicht !== 'nein') {
+            feld.required = aktiv;
+        }
+    };
+    schalter.addEventListener('change', sync);
+    sync();
+}
+
 // ===== Darkmode-Umschalter =====
 
 // Icon/aria-pressed aller .js-theme-toggle-Buttons an den aktuellen Theme-Wert angleichen
@@ -148,6 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Gemeinsame Verhaltensweisen per Klasse binden (vorher pro View dupliziert)
     document.querySelectorAll('input.js-betrag-format').forEach(bindBetragFormat);
     document.querySelectorAll('select.js-autosubmit').forEach(bindAutoSubmit);
+    document.querySelectorAll('select.js-ah-kategorie-schalter').forEach(bindAhKategorieSchalter);
     document.querySelectorAll('.js-theme-toggle').forEach(bindThemeToggle);
     syncThemeToggleIcons(document.documentElement.getAttribute('data-bs-theme'));
 

@@ -331,7 +331,7 @@ class AbrechnungBelegModel extends Model
 
         // Hauptquery für verfügbare Belege
         $builder = $db->table('belege');
-        return $builder->select('id, belegnummer, rechnungsdatum, beschreibung, betrag, lieferant, status')
+        return $builder->select('id, belegnummer, rechnungsdatum, beschreibung, betrag, lieferant, ah_kategorie, status')
             ->where('kategorie', $erforderlicheKategorie)
             ->where('status', 'erfasst') // Nur erfasste Belege, nicht "in_abrechnung"
             ->where("id NOT IN ($subquery)", null, false)
@@ -372,6 +372,7 @@ class AbrechnungBelegModel extends Model
                 belege.beschreibung, 
                 belege.betrag, 
                 belege.lieferant,
+                belege.ah_kategorie,
                 abrechnung_belege.hinzugefuegt_am
             ')
             ->join('belege', 'belege.id = abrechnung_belege.beleg_id')

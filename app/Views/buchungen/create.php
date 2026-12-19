@@ -256,9 +256,22 @@
                                     </div>
                                     <div class="mb-2">
                                         <label for="beleg_kategorie" class="form-label">Kategorie</label>
-                                        <select class="form-select" id="beleg_kategorie" name="beleg_kategorie">
+                                        <select class="form-select js-ah-kategorie-schalter" id="beleg_kategorie" name="beleg_kategorie"
+                                                data-ziel="beleg_ah_kategorie_gruppe" data-pflicht="nein">
                                             <?php foreach (kategorie_optionen() as $value => $label): ?>
-                                                <option value="<?= $value ?>"><?= $label ?></option>
+                                                <option value="<?= $value ?>" <?= old('beleg_kategorie') === $value ? 'selected' : '' ?>><?= $label ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <!-- AH²-Ausgabenkategorie (Issue #109); bewusst ohne HTML-required
+                                         (data-pflicht="nein"), weil der ganze Beleg-Block ausgeblendet sein
+                                         kann — die Pflicht prüft der Server nur beim Beleg-Upload -->
+                                    <div class="mb-2" id="beleg_ah_kategorie_gruppe"<?= old('beleg_kategorie') === 'ah_berechtigt' ? '' : ' style="display:none"' ?>>
+                                        <label for="beleg_ah_kategorie" class="form-label">AH²-Ausgabenkategorie</label>
+                                        <select class="form-select" id="beleg_ah_kategorie" name="beleg_ah_kategorie">
+                                            <option value="">Ausgabenkategorie auswählen...</option>
+                                            <?php foreach (ah_kategorie_optionen() as $value => $label): ?>
+                                                <option value="<?= esc($value, 'attr') ?>" <?= old('beleg_ah_kategorie') === $value ? 'selected' : '' ?>><?= esc($label) ?></option>
                                             <?php endforeach; ?>
                                         </select>
                                     </div>

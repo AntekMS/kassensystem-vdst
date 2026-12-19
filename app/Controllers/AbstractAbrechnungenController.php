@@ -281,15 +281,60 @@ abstract class AbstractAbrechnungenController extends BaseController
     public function preview($id)
     {
         $abrechnung = $this->findeAbrechnungOder404($id);
+        $belege = $this->abrechnungModel->getBelege($id);
 
         $data = [
             'title' => 'Vorschau: ' . $abrechnung['titel'],
             'typ' => $this->typ,
             'abrechnung' => $abrechnung,
-            'belege' => $this->abrechnungModel->getBelege($id),
+            'belege' => $belege,
+            // AH²: Aufschlüsselung nach Ausgabenkategorie (Issue #109)
+            'kategorie_gruppen' => $this->typ === 'ah' ? ah_kategorie_gruppen($belege) : [],
+            'kategorie_editierbar' => $this->typ === 'ah'
+                && !in_array($abrechnung['status'], ['eingereicht', 'bezahlt'], true),
         ];
 
         return view('abrechnungen/preview', $data);
+    }
+
+    /**
+     * AH²-Ausgabenkategorie eines Belegs in der Vorschau nachtragen/ändern
+     * (Issue #109). Belege in einer Abrechnung sind sonst gesperrt (nur
+     * `erfasst` ist editierbar) — Altbelege ohne Kategorie und die vom
+     * Getränke-Import direkt zugeordneten Belege bekommen ihre Kategorie
+     * daher hier. Nur AH², nur solange die Abrechnung nicht eingereicht/
+     * bezahlt ist (gleicher Guard wie addBeleg), nur für Belege DIESER
+     * Abrechnung, Wert nur aus der Whitelist.
+     */
+    public function belegKategorie($abrechnungId)
+    {
+        if ($this->typ !== 'ah') {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $abrechnung = $this->findeAbrechnungOder404($abrechnungId);
+        $zurueck = redirect()->to('/abrechnungen/' . $this->typ . '/preview/' . $abrechnung['id']);
+
+        if (in_array($abrechnung['status'], ['eingereicht', 'bezahlt'], true)) {
+            return $zurueck->with('error', 'Eingereichte oder bezahlte Abrechnungen können nicht mehr bearbeitet werden.');
+        }
+
+        $belegId = $this->request->getPost('beleg_id');
+        $ahKategorie = ah_kategorie_fuer_speichern('ah_berechtigt', $this->request->getPost('ah_kategorie'));
+
+        if (!is_numeric($belegId) || $ahKategorie === null) {
+            return $zurueck->with('error', 'Bitte eine gültige Ausgabenkategorie wählen.');
+        }
+
+        if (!$this->abrechnungBelegModel->istBelegInAbrechnung($belegId, $this->typ, $abrechnung['id'])) {
+            return $zurueck->with('error', 'Der Beleg gehört nicht zu dieser Abrechnung.');
+        }
+
+        if (!(new \App\Models\BelegModel())->update((int) $belegId, ['ah_kategorie' => $ahKategorie])) {
+            return $zurueck->with('error', 'Die Ausgabenkategorie konnte nicht gespeichert werden.');
+        }
+
+        return $zurueck->with('success', 'Ausgabenkategorie wurde auf „' . ah_kategorie_label($ahKategorie) . '" gesetzt.');
     }
 
     /**
@@ -355,7 +400,7 @@ abstract class AbstractAbrechnungenController extends BaseController
         try {
             $monatsName = $this->abrechnungModel->getMonatName($abrechnung['abrechnungsmonat']);
             $pdf = (new \App\Libraries\RechnungPdf())
-                ->abrechnung($this->typName, $monatsName, $abrechnung, $belege, date('Y-m-d'));
+                ->abrechnung($this->typName, $monatsName, $abrechnung, $belege, date('Y-m-d'), $this->typ === 'ah');
 
             $filename = strtoupper($this->typ) . '_Abrechnung_' . $abrechnung['abrechnungsmonat'] . '.pdf';
 

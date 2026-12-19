@@ -26,7 +26,8 @@ class BelegUpload
      * Speichert eine hochgeladene Beleg-Datei und legt den DB-Eintrag an.
      *
      * $daten braucht: rechnungsdatum, beschreibung, betrag.
-     * Optional: lieferant, kategorie (Default 'normal'), notizen.
+     * Optional: lieferant, kategorie (Default 'normal'), ah_kategorie (nur bei
+     * ah_berechtigt, Issue #109), notizen.
      *
      * @return int Beleg-ID
      * @throws \RuntimeException bei Upload- oder Datenbank-Fehlern
@@ -120,6 +121,7 @@ class BelegUpload
                     'dateityp' => $extension,
                     'dateigroesse' => $fileSize,
                     'kategorie' => $daten['kategorie'] ?? 'normal',
+                    'ah_kategorie' => ah_kategorie_fuer_speichern($daten['kategorie'] ?? 'normal', $daten['ah_kategorie'] ?? null),
                     'status' => 'erfasst',
                     'notizen' => $daten['notizen'] ?? null,
                 ]);

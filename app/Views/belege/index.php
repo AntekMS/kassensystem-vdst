@@ -185,6 +185,9 @@
                                         <span class="<?= kategorie_badge_class($beleg['kategorie']) ?>">
                                             <?= kategorie_label($beleg['kategorie']) ?>
                                         </span>
+                                        <?php if ($beleg['kategorie'] === 'ah_berechtigt'): ?>
+                                            <br><small class="text-muted"><?= esc(ah_kategorie_label($beleg['ah_kategorie'] ?? null)) ?></small>
+                                        <?php endif; ?>
                                     </td>
                                     <td data-label="Status">
                                         <span class="<?= beleg_status_badge_class($beleg['status']) ?>">

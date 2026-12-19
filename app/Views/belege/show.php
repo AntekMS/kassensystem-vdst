@@ -85,6 +85,12 @@
                                 </span>
                                 </td>
                             </tr>
+                            <?php if ($beleg['kategorie'] === 'ah_berechtigt'): ?>
+                                <tr>
+                                    <td><strong>AH²-Ausgabenkategorie:</strong></td>
+                                    <td><?= esc(ah_kategorie_label($beleg['ah_kategorie'] ?? null)) ?></td>
+                                </tr>
+                            <?php endif; ?>
                             <tr>
                                 <td><strong>Status:</strong></td>
                                 <td>

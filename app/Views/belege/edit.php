@@ -90,9 +90,10 @@
                                     <label for="kategorie" class="form-label">
                                         <strong>Kategorie</strong> <span class="text-danger">*</span>
                                     </label>
-                                    <select class="form-select <?= isset($errors['kategorie']) ? 'is-invalid' : '' ?>"
+                                    <select class="form-select js-ah-kategorie-schalter <?= isset($errors['kategorie']) ? 'is-invalid' : '' ?>"
                                             id="kategorie"
                                             name="kategorie"
+                                            data-ziel="ah_kategorie_gruppe"
                                             required>
                                         <?php foreach($kategorien as $value => $label): ?>
                                             <option value="<?= $value ?>" <?= old('kategorie', $beleg['kategorie']) === $value ? 'selected' : '' ?>>
@@ -104,6 +105,28 @@
                                         <div class="invalid-feedback"><?= esc($errors['kategorie']) ?></div>
                                     <?php endif; ?>
                                 </div>
+                            </div>
+
+                            <!-- AH²-Ausgabenkategorie (Issue #109) — nur bei „AH² berechtigt", Umschalter in app.js -->
+                            <?php $ahKategorieWert = old('ah_kategorie', $beleg['ah_kategorie'] ?? '') ?? ''; ?>
+                            <div class="mb-3" id="ah_kategorie_gruppe"<?= old('kategorie', $beleg['kategorie']) === 'ah_berechtigt' ? '' : ' style="display:none"' ?>>
+                                <label for="ah_kategorie" class="form-label fw-bold">
+                                    AH²-Ausgabenkategorie <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select <?= isset($errors['ah_kategorie']) ? 'is-invalid' : '' ?>"
+                                        id="ah_kategorie"
+                                        name="ah_kategorie">
+                                    <option value="">Ausgabenkategorie auswählen...</option>
+                                    <?php foreach (ah_kategorie_optionen() as $value => $label): ?>
+                                        <option value="<?= esc($value, 'attr') ?>" <?= $ahKategorieWert === $value ? 'selected' : '' ?>>
+                                            <?= esc($label) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php if (isset($errors['ah_kategorie'])): ?>
+                                    <div class="invalid-feedback"><?= esc($errors['ah_kategorie']) ?></div>
+                                <?php endif; ?>
+                                <small class="text-muted">Nach dieser Kategorie gliedert die AH²-Abrechnung die Ausgaben</small>
                             </div>
 
                             <!-- Erstattung -->

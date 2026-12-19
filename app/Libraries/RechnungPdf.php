@@ -55,7 +55,7 @@ class RechnungPdf
      * @param array<array{beschreibung?: string, rechnungsdatum?: string, belegnummer?: string, betrag?: float|string, lieferant?: string}> $belege
      * @param string $datum      Erstellungsdatum als 'Y-m-d'
      */
-    public function abrechnung(string $typName, string $monatsName, array $abrechnung, array $belege, string $datum): string
+    public function abrechnung(string $typName, string $monatsName, array $abrechnung, array $belege, string $datum, bool $nachKategorie = false): string
     {
         return $this->render([
             'typ' => 'abrechnung',
@@ -64,6 +64,10 @@ class RechnungPdf
             'titel' => (string) ($abrechnung['titel'] ?? ''),
             'begruendung' => (string) ($abrechnung['begruendung'] ?? ''),
             'belege' => $belege,
+            // AH² gliedert nach Ausgabenkategorie (Issue #109), HV bleibt flach
+            'gruppen' => $nachKategorie
+                ? ah_kategorie_gruppen($belege)
+                : [['label' => null, 'belege' => $belege, 'summe' => 0.0]],
             'datum' => $datum,
         ]);
     }

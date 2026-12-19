@@ -139,6 +139,9 @@
                                                 <div class="text-muted small">
                                                     <?= date('d.m.Y', strtotime($beleg['rechnungsdatum'])) ?> |
                                                     <?= esc($beleg['lieferant'] ?: 'Kein Lieferant') ?>
+                                                    <?php if ($typ === 'ah'): ?>
+                                                        | <?= esc(ah_kategorie_label($beleg['ah_kategorie'] ?? null)) ?>
+                                                    <?php endif; ?>
                                                 </div>
                                                 <div class="mt-1">
                                                     <?= esc(substr($beleg['beschreibung'], 0, 80)) ?>
@@ -192,6 +195,9 @@
                                                 <div class="text-muted small">
                                                     <?= date('d.m.Y', strtotime($beleg['rechnungsdatum'])) ?> |
                                                     <?= esc($beleg['lieferant'] ?: 'Kein Lieferant') ?>
+                                                    <?php if ($typ === 'ah'): ?>
+                                                        | <?= esc(ah_kategorie_label($beleg['ah_kategorie'] ?? null)) ?>
+                                                    <?php endif; ?>
                                                 </div>
                                                 <div class="mt-1">
                                                     <?= esc(substr($beleg['beschreibung'], 0, 80)) ?>

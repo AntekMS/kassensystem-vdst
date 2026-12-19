@@ -58,7 +58,7 @@ class MusterController extends BaseController
                 'art' => 'pdf',
                 'gruppe' => 'Abrechnungen',
                 'label' => 'AH²-Abrechnung (PDF)',
-                'beschreibung' => 'Monatsabrechnung an den AH²-Bund als PDF-Rechnung: Belegliste + Gesamtsumme.',
+                'beschreibung' => 'Monatsabrechnung an den AH²-Bund als PDF-Rechnung: Belege nach Ausgabenkategorie mit Zwischensummen + Gesamtsumme.',
             ],
             [
                 'slug' => 'abrechnung-hv',
@@ -156,7 +156,7 @@ class MusterController extends BaseController
             'uebersicht' => $pdf->uebersicht($monat, $this->personen(), $datum),
             'coleur-bund' => $pdf->coleurBund('Coleur', $monat, 75.00, $datum, $this->coleurPositionen()),
             'allgemeine-rechnung' => $pdf->allgemein('Max Mustermann', $this->rechnungPositionen(), 62.50, $datum, 'Rechnung Max Mustermann', $this->musterBank()),
-            'abrechnung-ah' => $pdf->abrechnung('AH²', $monat, $this->abrechnungAh(), $this->belegeAh(), $datum),
+            'abrechnung-ah' => $pdf->abrechnung('AH²', $monat, $this->abrechnungAh(), $this->belegeAh(), $datum, true),
             'abrechnung-hv' => $pdf->abrechnung('HV', $monat, $this->abrechnungHv(), $this->belegeHv(), $datum),
             'inventur-pdf' => $pdf->inventur($this->kontostaende(), $this->inventur(), $this->summeKassen(), $this->summeGesamt(), $datum),
         };
@@ -249,13 +249,13 @@ class MusterController extends BaseController
         return ['titel' => 'AH²-Abrechnung Mai 2026', 'gesamtsumme' => 175.00];
     }
 
-    /** @return list<array{beschreibung: string, rechnungsdatum: string, belegnummer: string, betrag: float, lieferant: string}> */
+    /** @return list<array{beschreibung: string, rechnungsdatum: string, belegnummer: string, betrag: float, lieferant: string, ah_kategorie: string}> */
     private function belegeAh(): array
     {
         return [
-            ['beschreibung' => 'Getränke Coleur', 'rechnungsdatum' => '2026-05-03', 'belegnummer' => '2026-05-03-001', 'betrag' => 75.00, 'lieferant' => 'Getränkemarkt Meyer'],
-            ['beschreibung' => 'Getränke Bund', 'rechnungsdatum' => '2026-05-03', 'belegnummer' => '2026-05-03-002', 'betrag' => 60.00, 'lieferant' => 'Getränkemarkt Meyer'],
-            ['beschreibung' => 'Kranzspende', 'rechnungsdatum' => '2026-05-12', 'belegnummer' => '2026-05-12-001', 'betrag' => 40.00, 'lieferant' => 'Blumen Schmidt'],
+            ['beschreibung' => 'Getränke Coleur', 'rechnungsdatum' => '2026-05-03', 'belegnummer' => '2026-05-03-001', 'betrag' => 75.00, 'lieferant' => 'Getränkemarkt Meyer', 'ah_kategorie' => 'interkorporativ'],
+            ['beschreibung' => 'Getränke Bund', 'rechnungsdatum' => '2026-05-03', 'belegnummer' => '2026-05-03-002', 'betrag' => 60.00, 'lieferant' => 'Getränkemarkt Meyer', 'ah_kategorie' => 'veranstaltung_semesterprogramm'],
+            ['beschreibung' => 'Kranzspende', 'rechnungsdatum' => '2026-05-12', 'belegnummer' => '2026-05-12-001', 'betrag' => 40.00, 'lieferant' => 'Blumen Schmidt', 'ah_kategorie' => 'sonstiges'],
         ]; // Summe 175.00
     }
 

@@ -89,6 +89,13 @@ class HandbuchKapitelModel extends Model
             'inhalt' => $alt['inhalt'],
         ]);
         $ok = $this->update($id, ['titel' => $titel, 'inhalt' => $inhalt]);
+        if (! $ok) {
+            // z.B. Model-Validierung: ohne DB-Fehler committete transComplete()
+            // sonst die Version und das Prune trotzdem
+            $this->db->transRollback();
+
+            return false;
+        }
         $versionen->prune($id);
         $this->db->transComplete();
 
@@ -110,9 +117,13 @@ class HandbuchKapitelModel extends Model
         $b = array_search($partner, $ids, true);
         [$ids[$a], $ids[$b]] = [$ids[$b], $ids[$a]];
 
+        // Über den Builder statt update(): Verschieben ist keine inhaltliche
+        // Änderung und darf updated_at („Zuletzt geändert") nicht anfassen
         $this->db->transStart();
         foreach ($ids as $index => $kapitelId) {
-            $this->update($kapitelId, ['sortierung' => ($index + 1) * 10]);
+            $this->db->table($this->table)
+                ->where('id', $kapitelId)
+                ->update(['sortierung' => ($index + 1) * 10]);
         }
         $this->db->transComplete();
     }

@@ -43,9 +43,9 @@
             <?php $letzter = count($kapitel) - 1; ?>
             <?php foreach ($kapitel as $index => $k): ?>
                 <section class="card card-vdst mb-4 handbuch-kapitel" id="<?= esc($k['slug'], 'attr') ?>"
-                         aria-labelledby="titel-<?= esc($k['slug'], 'attr') ?>">
+                         aria-labelledby="kapitel_titel_<?= (int) $k['id'] ?>">
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <h2 class="h5 mb-0" id="titel-<?= esc($k['slug'], 'attr') ?>">
+                        <h2 class="h5 mb-0" id="kapitel_titel_<?= (int) $k['id'] ?>">
                             <?= $index + 1 ?>. <?= esc($k['titel']) ?>
                         </h2>
                         <div class="d-flex align-items-center gap-1 d-print-none">

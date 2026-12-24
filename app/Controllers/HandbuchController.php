@@ -57,7 +57,7 @@ class HandbuchController extends BaseController
 
         $kapitel = $this->kapitelModel->find($id);
 
-        return redirect()->to(base_url('/handbuch') . '#' . $kapitel['slug'])
+        return redirect()->to($this->kapitelUrl($kapitel['slug']))
             ->with('success', 'Kapitel „' . $titel . '“ angelegt.');
     }
 
@@ -79,7 +79,7 @@ class HandbuchController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Das Kapitel konnte nicht gespeichert werden.');
         }
 
-        return redirect()->to(base_url('/handbuch') . '#' . $kapitel['slug'])
+        return redirect()->to($this->kapitelUrl($kapitel['slug']))
             ->with('success', 'Kapitel „' . $titel . '“ gespeichert.');
     }
 
@@ -88,7 +88,7 @@ class HandbuchController extends BaseController
         $kapitel = $this->ladeKapitel($id);
         $this->kapitelModel->delete($id);
 
-        return redirect()->to(base_url('/handbuch'))
+        return redirect()->to($this->kapitelUrl())
             ->with('success', 'Kapitel „' . $kapitel['titel'] . '“ gelöscht.');
     }
 
@@ -97,7 +97,7 @@ class HandbuchController extends BaseController
         $kapitel = $this->ladeKapitel($id);
         $this->kapitelModel->verschiebe($id, (string) $this->request->getPost('richtung'));
 
-        return redirect()->to(base_url('/handbuch') . '#' . $kapitel['slug']);
+        return redirect()->to($this->kapitelUrl($kapitel['slug']));
     }
 
     public function versionen(int $id)
@@ -125,8 +125,17 @@ class HandbuchController extends BaseController
             return redirect()->back()->with('error', 'Die Version konnte nicht wiederhergestellt werden.');
         }
 
-        return redirect()->to(base_url('/handbuch') . '#' . $kapitel['slug'])
-            ->with('success', 'Stand vom ' . date('d.m.Y H:i', strtotime($version['created_at'])) . ' wiederhergestellt.');
+        return redirect()->to($this->kapitelUrl($kapitel['slug']))
+            ->with('success', 'Stand bis ' . date('d.m.Y H:i', strtotime($version['created_at'])) . ' wiederhergestellt.');
+    }
+
+    /**
+     * Ziel-URL der Handbuch-Seite, optional mit Kapitel-Anker. site_url() statt
+     * base_url(): nur so stimmt sie auch im Non-Rewrite-Betrieb (index.php im Pfad).
+     */
+    private function kapitelUrl(string $slug = ''): string
+    {
+        return site_url('handbuch') . ($slug !== '' ? '#' . $slug : '');
     }
 
     private function ladeKapitel(int $id): array

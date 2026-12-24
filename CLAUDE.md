@@ -413,7 +413,15 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   Transaktion; ohne Änderung keine Version — der Controller normalisiert dafür
   `\r\n` → `\n`); Wiederherstellen = alter Stand über denselben Pfad, der
   aktuelle landet dabei selbst in den Versionen. Verschieben nummeriert die
-  Reihenfolge neu (10, 20, …), robust gegen doppelte Sortierwerte.
+  Reihenfolge neu (10, 20, …), robust gegen doppelte Sortierwerte — über den
+  Query-Builder, NICHT `Model::update()`: Verschieben ist keine inhaltliche
+  Änderung und darf `updated_at` („Zuletzt geändert") nicht anfassen. Scheitert
+  das Update in `aktualisiereMitVersion()`, wird per `transRollback()` auch die
+  Version zurückgenommen. Redirects über `site_url('handbuch')` + Anker (nicht
+  `base_url`, sonst 404 im Non-Rewrite-Betrieb). Formular: `old($key, $default,
+  false)` in `esc()` — `old()` escapt sonst selbst ein zweites Mal und beim
+  erneuten Speichern landen `&amp;` im Text. Überschriften-ID `kapitel_titel_<id>`
+  (Unterstrich kann in keinem Slug vorkommen → keine ID-Kollision mit Kapitelankern).
   SICHERHEIT: Rendering AUSSCHLIESSLICH über `App\Libraries\HandbuchMarkdown::render()`
   (league/commonmark, GFM für Tabellen/Checklisten; `html_input => escape`,
   `allow_unsafe_links => false`) — die Ausgabe ist bereits sicher und geht ohne
@@ -427,7 +435,11 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   ohne EasyMDE bleibt das Textfeld). Bewusst `spellChecker: false` (lüde
   Wörterbücher vom CDN) und `autoDownloadFontAwesome: false` (Icons =
   Bootstrap Icons); Knopf-Namen werden zu CSS-Klassen — NIE `table` o.ä.
-  Bootstrap-Klassennamen verwenden (daher `tabelle`). EasyMDE-Overrides in
+  Bootstrap-Klassennamen verwenden (daher `tabelle`). Der Vorschau-Knopf braucht
+  `noDisable: true` (EasyMDE sperrt in der Vorschau alle anderen Knöpfe per
+  `pointer-events: none`). Die Vorschau rendert wie der Server: `walkTokens`
+  escapt `html`-Tokens von marked (kein Self-XSS, `<b>` erscheint wie auf der
+  gespeicherten Seite als Text), `singleLineBreaks: false` (CommonMark-Umbrüche). EasyMDE-Overrides in
   `app.css` mit `.app-body`-Präfix, weil `easymde.min.css` nach `app.css` lädt.
   Druck: Knopf `.js-drucken` → `window.print()`, `@media print` in `app.css`
   blendet Sidebar/Topbar/Alerts aus, jedes Kapitel auf neuer Seite.

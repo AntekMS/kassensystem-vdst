@@ -32,13 +32,13 @@ $zurueck = base_url('/handbuch') . ($neu ? '' : '#' . $kapitel['slug']);
                             <strong>Kapiteltitel</strong> <span class="text-danger">*</span>
                         </label>
                         <input type="text" class="form-control" id="titel" name="titel" maxlength="150" required
-                               value="<?= esc(old('titel', $kapitel['titel'] ?? ''), 'attr') ?>"
+                               value="<?= esc(old('titel', $kapitel['titel'] ?? '', false), 'attr') ?>"
                                placeholder="z.B. Amtsübergabe">
                     </div>
 
                     <div class="mb-3">
                         <label for="inhalt" class="form-label"><strong>Inhalt</strong></label>
-                        <textarea class="form-control js-markdown-editor" id="inhalt" name="inhalt" rows="20"><?= esc(old('inhalt', $kapitel['inhalt'] ?? '')) ?></textarea>
+                        <textarea class="form-control js-markdown-editor" id="inhalt" name="inhalt" rows="20"><?= esc(old('inhalt', $kapitel['inhalt'] ?? '', false)) ?></textarea>
                     </div>
 
                     <details class="hilfe-tipp">

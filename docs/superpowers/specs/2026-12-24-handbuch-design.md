@@ -92,7 +92,7 @@ wie „Amtsübergabe" anlegen).
   (Tabellen, Tasklisten) mit `html_input => 'escape'`, `allow_unsafe_links => false`.
 - App-Pfade (`href` beginnt mit genau einem `/`) werden über `site_url()` aufgelöst;
   externe Links bekommen `rel="noopener"` + `target="_blank"`.
-- Überschriften im Kapitel beginnen bei `##` (Kapiteltitel ist `h2` der Seite) – der
+- Überschriften im Kapitel beginnen bei `###` (Kapiteltitel ist `h2` der Seite) – der
   Renderer verschiebt Ebenen nicht, der Startinhalt hält sich daran.
 
 ## Editor (Entscheidung)

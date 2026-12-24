@@ -11,7 +11,8 @@ nachhalten (Schuldenliste + Inventur-Export).
 ## Stack
 - CodeIgniter 4 (PHP 8.1+), MySQL 8
 - PhpOffice/PhpSpreadsheet für Excel-Exporte, dompdf für die PDF-Rechnungen
-  des Getränkerechnung-Imports (`app/Libraries/RechnungPdf.php`)
+  des Getränkerechnung-Imports (`app/Libraries/RechnungPdf.php`), league/commonmark
+  für das Handbuch (`app/Libraries/HandbuchMarkdown.php`), EasyMDE (CDN) als dessen Editor
 - Bootstrap 5 + Bootstrap Icons via CDN, geteiltes JS in `public/js/app.js`;
   Theme/CSS zentral in `public/css/app.css` (siehe Design-System unten), KEINE
   `<style>`-Blöcke mehr in Views (Ausnahmen: seitenspezifische
@@ -31,7 +32,8 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   `GetraenkeImportParserTest`, `RechnungPdfTest`, `RechnungVersandTest`,
   `PersonSchluesselTest`, `PersonModelTest`, `GetraenkeImportAufloeserTest`,
   `SchuldPositionTest`, `AbrechnungVersandTest`, `ZipDateinameTest`,
-  `PaginierungTest`, `AhKategorieTest`, `BelegKompressionTest`, `AppVersionTest`);
+  `PaginierungTest`, `AhKategorieTest`, `BelegKompressionTest`, `AppVersionTest`,
+  `HandbuchMarkdownTest`, `HandbuchModelTest`);
   entspricht `composer test`. `--no-coverage` ist Pflicht: `phpunit.xml.dist` hat
   `failOnWarning="true"` plus Coverage-Berichte, ohne Xdebug/PCOV endet der Lauf
   sonst trotz grüner Tests mit Exit-Code 1 (CI rot) — bei Testläufen immer den
@@ -84,6 +86,10 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
 - **Changelog-Pflicht**: jeder PR mit sichtbarer Änderung ergänzt `CHANGELOG.md`
   unter `## [Unreleased]` (Keep a Changelog: `### Added/Changed/Fixed/Security`).
   Ohne Eintrag bricht der Release-Workflow ab (kein leeres Release).
+- **Handbuch-Hinweis**: Ändert ein PR etwas, das der Kassenwart sieht oder bedient,
+  nennt der Changelog-Eintrag das betroffene Handbuch-Kapitel (`/handbuch#<slug>`),
+  damit der Kassenwart es nachziehen kann — der Handbuch-Text liegt in der DB und
+  gehört ihm, Migrationen überschreiben ihn NIE (s. „Handbuch" in der Landkarte).
 - Passende Claude-Code-Skills (wann/wo/wie) und vorgeschlagene Projekt-Skills: `docs/SKILLS.md`.
 - **Doku aktuell halten**: Nach **jeder** abgeschlossenen Aufgabe diese `CLAUDE.md` (und
   bei Bedarf die `README.md`) auf den neuesten Stand bringen — geänderte Architektur,
@@ -395,6 +401,44 @@ ausführen (`docker ps` → `kassensystem-vdst-web`, `-db`, `-phpmyadmin`):
   sich exakt auf den Betrag, sonst verwirft sie `RechnungPdf::positionenFuer`
   (Summen-Guard). Das Komplett-ZIP hat bewusst KEIN Muster (bündelt echte
   Beleg-Dateien) — nur als Hinweistext auf der Seite erklärt.
+- **Handbuch** (Issue #117, `/handbuch`, `HandbuchController`, Views
+  `app/Views/handbuch/{index,form,versionen}.php`): Kassenwart-Handbuch, im System
+  les-, druck- und BEARBEITBAR. Kapitel als Markdown in `handbuch_kapitel`
+  (`HandbuchKapitelModel`; `slug` beim Anlegen aus dem Titel per
+  `slugAus()` — Umlaute umschrieben, Kollision `-2`, max. 80 — danach NIE geändert,
+  damit Anker `/handbuch#slug` stabil bleiben), frühere Stände in
+  `handbuch_versionen` (`HandbuchVersionModel`, FK CASCADE, die letzten
+  `BEHALTEN` = 20 je Kapitel). EINZIGER Schreibpfad für bestehende Kapitel ist
+  `aktualisiereMitVersion()` (alter Stand → Version, Update, Prune in EINER
+  Transaktion; ohne Änderung keine Version — der Controller normalisiert dafür
+  `\r\n` → `\n`); Wiederherstellen = alter Stand über denselben Pfad, der
+  aktuelle landet dabei selbst in den Versionen. Verschieben nummeriert die
+  Reihenfolge neu (10, 20, …), robust gegen doppelte Sortierwerte.
+  SICHERHEIT: Rendering AUSSCHLIESSLICH über `App\Libraries\HandbuchMarkdown::render()`
+  (league/commonmark, GFM für Tabellen/Checklisten; `html_input => escape`,
+  `allow_unsafe_links => false`) — die Ausgabe ist bereits sicher und geht ohne
+  `esc()` in die View; NIE Kapiteltext an diesem Renderer vorbei ausgeben.
+  Links: `/pfad` → `site_url()` (Query/Anker erhalten, funktioniert auch mit
+  `index.php`), `#anker` unverändert, alles andere (auch `//host`) extern mit
+  `target="_blank" rel="noopener noreferrer"`. Konvention: Kapiteltitel ist das
+  h2, Zwischenüberschriften im Text ab `###`.
+  Editor: EasyMDE 2.18.0 per jsDelivr MIT SRI-Hash nur auf `handbuch/form.php`,
+  gebunden über `textarea.js-markdown-editor` in `app.js` (`bindMarkdownEditor`;
+  ohne EasyMDE bleibt das Textfeld). Bewusst `spellChecker: false` (lüde
+  Wörterbücher vom CDN) und `autoDownloadFontAwesome: false` (Icons =
+  Bootstrap Icons); Knopf-Namen werden zu CSS-Klassen — NIE `table` o.ä.
+  Bootstrap-Klassennamen verwenden (daher `tabelle`). EasyMDE-Overrides in
+  `app.css` mit `.app-body`-Präfix, weil `easymde.min.css` nach `app.css` lädt.
+  Druck: Knopf `.js-drucken` → `window.print()`, `@media print` in `app.css`
+  blendet Sidebar/Topbar/Alerts aus, jedes Kapitel auf neuer Seite.
+  Startinhalt: Seed-Migration `2026-12-24-000002_HandbuchStartinhalt` mit
+  eingefrorenem Text, fügt NUR bei leerer Tabelle ein; `down()` entfernt nur
+  unveränderte Startkapitel. Danach gehört der Text dem Kassenwart — spätere
+  Funktionsänderungen aktualisieren ihn NICHT automatisch (bewusste Entscheidung
+  gegen eine Repo-/DB-Überlagerung; Ausgleich: Handbuch-Hinweis im Changelog,
+  s. Workflow). Admin-/Server-Themen gehören NICHT ins Handbuch, sondern in
+  README/`docs/`. Tests: `HandbuchMarkdownTest` (XSS, Links, GFM),
+  `HandbuchModelTest` (Slug, Tauschpartner, Änderungserkennung, Prune).
 - **Personen-Register** (Issue #61, Fundament für #59): `PersonModel` (Tabelle
   `persons`: vorname/nachname/email/aktiv) ist die autoritative Namens-/E-Mail-Quelle.
   **Registry + Soft-Link** (bewusst KEINE volle Normalisierung): `schulden` hat eine

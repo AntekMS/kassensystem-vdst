@@ -52,6 +52,9 @@ Heimverein (HV) als Excel, ZIP und PDF.
 - **Muster/Vorlagen** – die Seite `/muster` führt jedes vom System erzeugte Dokument
   (7 PDFs, 4 Excel) mit fiktiven Platzhalterdaten vor, ohne echte Daten anzufassen –
   praktisch zum Nachschauen, wie eine Rechnung beim Empfänger ankommt
+- **Handbuch** – `/handbuch` erklärt künftigen Kassenwarten die Aufgaben im
+  Monatsablauf und die Bedienung des Systems; im System bearbeitbar (Markdown-Editor
+  mit Werkzeugleiste, Versionen zum Wiederherstellen) und druckbar für die Amtsübergabe
 - **Suche & Filter** über Beschreibung/Lieferant/Notizen, Datum, Kategorie, Status und Betrag
 - **Darkmode** – umschaltbar über Sidebar bzw. Topbar, folgt beim ersten Aufruf der
   System-Einstellung und merkt sich danach die Wahl
@@ -62,7 +65,8 @@ Heimverein (HV) als Excel, ZIP und PDF.
 ## Stack
 
 - **CodeIgniter 4** (PHP 8.1+), **MySQL 8**
-- **PhpOffice/PhpSpreadsheet** für die Excel-Exporte, **dompdf** für die PDF-Rechnungen
+- **PhpOffice/PhpSpreadsheet** für die Excel-Exporte, **dompdf** für die PDF-Rechnungen,
+  **league/commonmark** + **EasyMDE** (CDN) für das bearbeitbare Handbuch
 - **Bootstrap 5 + Bootstrap Icons** (CDN) + Vanilla JS – geteilte Logik in `public/js/app.js`,
   zentrales Design-System in `public/css/app.css` (Sidebar-Layout, Vereinsfarben Schwarz/Weiß/Rot
   als Akzente, mobile Karten-Stapelung der Tabellen)

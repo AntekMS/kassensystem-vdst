@@ -126,6 +126,85 @@ function bindAhKategorieSchalter(schalter) {
     sync();
 }
 
+// Markdown-Editor mit Werkzeugleiste fürs Handbuch (Issue #117).
+// EasyMDE wird nur auf der Bearbeiten-Seite per CDN geladen; fehlt es (offline,
+// CDN blockiert), bleibt das normale Textfeld — Speichern geht trotzdem.
+// Bewusst: keine Rechtschreib-Wörterbücher und kein Font Awesome nachladen
+// (Icons = Bootstrap Icons, Rechtschreibprüfung = die des Browsers).
+function bindMarkdownEditor(textarea) {
+    if (typeof window.EasyMDE !== 'function') {
+        return;
+    }
+    const E = window.EasyMDE;
+    // noDisable: in der Vorschau sperrt EasyMDE alle Knöpfe ohne dieses Flag —
+    // der Vorschau-Knopf selbst muss klickbar bleiben, sonst kommt man nicht zurück
+    const knopf = function (name, action, icon, title, noDisable) {
+        return { name: name, action: action, className: 'bi ' + icon, title: title, noDisable: !!noDisable };
+    };
+    // Macht die markierten Zeilen zu Checklisten-Punkten. Eine Markierung, die am
+    // Anfang der Folgezeile endet (ganze Zeilen markiert), schließt diese nicht ein;
+    // vorhandene Aufzählungszeichen werden ersetzt statt verdoppelt.
+    const checkliste = function (editor) {
+        const cm = editor.codemirror;
+        const von = cm.getCursor('from');
+        const bis = cm.getCursor('to');
+        const letzte = (bis.ch === 0 && bis.line > von.line) ? bis.line - 1 : bis.line;
+        cm.operation(function () {
+            for (let zeile = von.line; zeile <= letzte; zeile++) {
+                const text = cm.getLine(zeile);
+                const praefix = text.match(/^(\s*)(?:[-*+]\s+(?:\[([ xX])\]\s+)?)?/);
+                const haken = (praefix[2] || ' ').trim() === '' ? ' ' : 'x';
+                cm.replaceRange(praefix[1] + '- [' + haken + '] ',
+                    { line: zeile, ch: 0 }, { line: zeile, ch: praefix[0].length });
+            }
+        });
+        cm.focus();
+    };
+    // Vorschau wie der Server rendern (HandbuchMarkdown: html_input = escape):
+    // rohes HTML erscheint als Text, wird nie ausgeführt.
+    const escapeHtml = function (text) {
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+
+    new E({
+        element: textarea,
+        forceSync: true,
+        spellChecker: false,
+        nativeSpellcheck: true,
+        inputStyle: 'contenteditable',
+        autoDownloadFontAwesome: false,
+        status: false,
+        minHeight: '360px',
+        previewClass: ['editor-preview', 'handbuch-text'],
+        renderingConfig: {
+            singleLineBreaks: false, // wie CommonMark: einfacher Zeilenumbruch = Leerzeichen
+            markedOptions: {
+                walkTokens: function (token) {
+                    if (token.type === 'html') {
+                        token.text = escapeHtml(token.text);
+                    }
+                }
+            }
+        },
+        toolbar: [
+            knopf('bold', E.toggleBold, 'bi-type-bold', 'Fett'),
+            knopf('italic', E.toggleItalic, 'bi-type-italic', 'Kursiv'),
+            knopf('heading', E.toggleHeading3, 'bi-type-h3', 'Zwischenüberschrift'),
+            '|',
+            knopf('unordered-list', E.toggleUnorderedList, 'bi-list-ul', 'Liste'),
+            knopf('ordered-list', E.toggleOrderedList, 'bi-list-ol', 'Nummerierte Liste'),
+            knopf('checklist', checkliste, 'bi-check2-square', 'Checkliste'),
+            '|',
+            knopf('link', E.drawLink, 'bi-link-45deg', 'Link'),
+            // Name wird zur CSS-Klasse des Knopfs — "table" kollidiert mit Bootstraps .table
+            knopf('tabelle', E.drawTable, 'bi-table', 'Tabelle'),
+            '|',
+            knopf('preview', E.togglePreview, 'bi-eye', 'Vorschau', true)
+        ]
+    });
+}
+
 // ===== Darkmode-Umschalter =====
 
 // Icon/aria-pressed aller .js-theme-toggle-Buttons an den aktuellen Theme-Wert angleichen
@@ -170,6 +249,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('input.js-betrag-format').forEach(bindBetragFormat);
     document.querySelectorAll('select.js-autosubmit').forEach(bindAutoSubmit);
     document.querySelectorAll('select.js-ah-kategorie-schalter').forEach(bindAhKategorieSchalter);
+    document.querySelectorAll('textarea.js-markdown-editor').forEach(bindMarkdownEditor);
+    document.querySelectorAll('.js-drucken').forEach(function (button) {
+        button.addEventListener('click', function () { window.print(); });
+    });
     document.querySelectorAll('.js-theme-toggle').forEach(bindThemeToggle);
     syncThemeToggleIcons(document.documentElement.getAttribute('data-bs-theme'));
 

@@ -12,6 +12,15 @@ daraus den Abschnitt der neuen Version.
 
 ## [Unreleased]
 
+### Added
+- **Handbuch** für den Kassenwart (neuer Punkt „Handbuch" in der Seitenleiste):
+  erklärt die Aufgaben im Monatsablauf (Convent mit Inventur, Belege und
+  Kassenbuch, AH²- und HV-Abrechnung, Getränkerechnung) und wie man sie im
+  System erledigt, mit Links direkt auf die passenden Seiten. Der Kassenwart
+  kann jedes Kapitel im System bearbeiten (Editor mit Werkzeugleiste und
+  Vorschau), neue Kapitel anlegen, löschen und verschieben und frühere Stände
+  wiederherstellen; „Drucken / als PDF" liefert die Fassung für die Amtsübergabe.
+
 ## [1.0.2] - 2026-12-19
 
 ### Fixed

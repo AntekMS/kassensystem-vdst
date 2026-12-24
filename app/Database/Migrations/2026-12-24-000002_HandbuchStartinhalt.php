@@ -73,17 +73,18 @@ Es gibt **ein** Passwort für das System (du bekommst es von deinem Vorgänger).
 ### Einmalig zum Amtsantritt
 
 1. Lass dir von deinem Vorgänger Passwort, Bankzugang und offene Punkte übergeben.
-2. Prüfe das [Personen-Register](/schulden/personen): Sind alle Aktiven mit Vor-, Nachname und **E-Mail-Adresse** eingetragen? Die E-Mail brauchst du für den Rechnungsversand.
+2. Prüfe das [Personen-Register](/schulden/personen): Sind alle Aktiven mit Vor-, Nachname und **E-Mail-Adresse** eingetragen? Die Adressen brauchst du, um Rechnungen zu verschicken.
 3. Schau dir unter [Muster & Vorlagen](/muster) an, wie die Dokumente aussehen, die das System erzeugt.
 4. Lies einmal das Kapitel [Der Monat auf einen Blick](#monatsablauf).
 MD],
             ['monatsablauf', 'Der Monat auf einen Blick', <<<'MD'
-Die Arbeit als Kassenwart folgt einem festen Monatsrhythmus. Diese Checkliste kannst du ausdrucken (Knopf *Drucken / als PDF* oben auf der Handbuch-Seite).
+Die meisten Aufgaben folgen dem Monat; dazu kommt die Inventur zu jedem Convent. Diese Checkliste kannst du ausdrucken (Knopf *Drucken / als PDF* oben auf der Handbuch-Seite).
 
-### Am Monatsanfang – Convent
+### Zu jedem Convent
 
-- [ ] Vor der ersten Buchung des neuen Monats die [Inventur](/inventur) als PDF herunterladen
-- [ ] Auf dem Convent die Kassenstände und die Inventur des Vormonats präsentieren
+- [ ] Bis zum Convent-Tag alle Belege und Kontobewegungen eingeben
+- [ ] Am Convent-Tag die [Inventur](/inventur) als PDF herunterladen
+- [ ] Auf dem Convent die Kassenstände und die Inventur vorlegen
 
 ### Laufend im Monat
 
@@ -101,11 +102,11 @@ Die Arbeit als Kassenwart folgt einem festen Monatsrhythmus. Diese Checkliste ka
 Normalerweise am Monatsende – wann der Getränkewart die Liste eben schickt.
 
 - [ ] Getränkerechnung [importieren](/schulden/import)
-- [ ] Rechnungen per E-Mail an die Aktiven verschicken, Übersicht aushängen
+- [ ] Rechnungen als PDF an die Aktiven verteilen, Übersicht aushängen
 - [ ] Eingehende Zahlungen als „Beglichen“ markieren
 MD],
-            ['convent', 'Monatsanfang: Inventur auf dem Convent', <<<'MD'
-Am Anfang jedes Monats ist Convent. Dort präsentierst du die **Kassenstände** und die **Inventur des Vormonats**.
+            ['convent', 'Zu jedem Convent: Inventur vorlegen', <<<'MD'
+Zu **jedem Convent** legst du die **Kassenstände** und die **Inventur** vor. Der Convent hat keinen festen Termin – die Inventur zeigt deshalb einfach den Stand am Convent-Tag.
 
 ### Was die Inventur zeigt
 
@@ -117,16 +118,17 @@ Die Seite [Inventur](/inventur) zeigt den *aktuellen Bestand des Kassenwarts*:
 
 ### Wichtig: Die Inventur ist immer „jetzt“
 
-Die Inventur rechnet immer mit dem **heutigen Stand**. Sie lässt sich nicht nachträglich für einen Stichtag ausrechnen. Deshalb:
+Die Inventur rechnet immer mit dem **heutigen Stand** – es gibt keinen Stichtag, und sie lässt sich nicht nachträglich für einen früheren Tag ausrechnen. Deshalb:
 
-> Lade die Inventur **am Monatsende bzw. bevor du die erste Buchung des neuen Monats eingibst** als PDF herunter. Dieses PDF präsentierst du auf dem Convent.
+> Gib **bis zum Convent alles ein**, was bis dahin passiert ist, und lade die Inventur **am Convent-Tag** als PDF herunter. Dieses PDF legst du vor – und hebst es auf, denn später kannst du genau diesen Stand nicht mehr abrufen.
 
 Auf der Inventur-Seite gibt es dafür zwei Downloads: **Excel** und **PDF**.
 
 ### Vor dem Convent prüfen
 
-- Sind alle Kontobewegungen des Vormonats gebucht? Vergleiche die Salden im [Kassenbuch](/buchungen) mit dem Kontoauszug bzw. dem Bargeld.
-- Sind die Abrechnungen des Vormonats im richtigen Status?
+- Sind alle Belege erfasst und alle Kontobewegungen gebucht? Vergleiche die Salden im [Kassenbuch](/buchungen) mit dem Kontoauszug bzw. dem Bargeld.
+- Stimmt der Status der Abrechnungen (eingereicht/bezahlt)?
+- Sind eingegangene Getränke-Zahlungen als „Beglichen“ markiert?
 MD],
             ['belege-kassenbuch', 'Laufend: Belege und Kassenbuch', <<<'MD'
 Im Lauf des Monats bekommst du Belege (Kassenbons, Rechnungen, Quittungen). **Jeder Beleg kommt ins System**, am besten sofort.
@@ -185,7 +187,7 @@ In der Vorschau der Abrechnung gibt es:
 - **Komplett-ZIP** – Excel + alle Belegdateien
 - **ZIP für E-Mail** – wie das Komplett-ZIP, aber mit verkleinerten Belegen, damit der Anhang nicht zu groß wird
 
-Falls auf dem Server eingerichtet, bekommst du außerdem am Monatsanfang automatisch eine E-Mail mit den offenen Abrechnungen als ZIP – zum Prüfen und Weiterleiten.
+Die Abrechnung verschickst du aus deinem eigenen Postfach – am einfachsten mit dem **ZIP für E-Mail** als Anhang.
 
 ### 4. Einreichen und Status pflegen
 
@@ -215,14 +217,13 @@ Es folgt eine **Vorschau**:
 
 Erst mit *Import bestätigen* werden die Forderungen angelegt. Achtung: einen Monat nicht zweimal importieren – die Vorschau warnt dich.
 
-### 2. Rechnungen verschicken
+### 2. Rechnungen verteilen
 
-Nach dem Import landest du auf der **Versand-Seite**:
+Nach dem Import landest du auf der **Versand-Seite**. Dort gibt es je Person eine fertige PDF-Rechnung (Knopf *Vorschau*) und die **Übersicht als PDF** für den Aushang.
 
-- Je Person die E-Mail-Adresse prüfen (fehlende kannst du direkt eintragen – sie werden gespeichert).
-- Über *Vorschau* siehst du genau die PDF-Rechnung, die verschickt wird.
-- Rückmelde-Frist prüfen, dann *Rechnungen verschicken*. Bereits verschickte Rechnungen sind markiert.
-- Die **Übersicht als PDF** kannst du für den Aushang herunterladen.
+> **Derzeit funktioniert der E-Mail-Versand aus dem System nicht.** Verteil die Rechnungen deshalb selbst: je Person über *Vorschau* die PDF öffnen, herunterladen und aus deinem eigenen Postfach (oder per Messenger) schicken. Die Übersicht hängst du aus.
+
+Sobald der E-Mail-Versand wieder geht: E-Mail-Adressen prüfen (fehlende direkt eintragen – sie werden gespeichert), Rückmelde-Frist prüfen, dann *Rechnungen verschicken*. Bereits verschickte Rechnungen sind markiert.
 
 ### 3. Zahlungen verbuchen
 
@@ -253,7 +254,7 @@ Einträge, die automatisch entstanden sind (aus Belegen, Abrechnungen oder Buchu
 
 ### Allgemeine Rechnung
 
-Auf der Detailseite einer Person kannst du eine **Rechnung über alle offenen Forderungen** ansehen oder per E-Mail schicken – inklusive der Bankverbindung für die Überweisung. Für eine einzelne Forderung gibt es den Link *Rechnung* in der jeweiligen Zeile.
+Auf der Detailseite einer Person kannst du eine **Rechnung über alle offenen Forderungen** als PDF ansehen und herunterladen – inklusive der Bankverbindung für die Überweisung. Für eine einzelne Forderung gibt es den Link *Rechnung* in der jeweiligen Zeile. Solange der E-Mail-Versand aus dem System nicht funktioniert, schickst du die PDF selbst.
 
 ### Personen-Register
 
@@ -269,8 +270,8 @@ Prüfe die Kategorie: In die AH²-Abrechnung kommen nur *AH² berechtigte*, in d
 **Ich kann einen Schulden-Eintrag nicht ändern.**
 Er ist automatisch entstanden (aus einem Beleg, einer Abrechnung oder einer Buchung). Ändere die Quelle – der Eintrag passt sich an.
 
-**Die Rechnungen lassen sich nicht verschicken.**
-Dann ist der E-Mail-Versand auf dem Server nicht eingerichtet, oder bei der Person fehlt die E-Mail-Adresse. Adressen kannst du trotzdem speichern.
+**Die Rechnungen lassen sich nicht per E-Mail verschicken.**
+Der E-Mail-Versand aus dem System funktioniert derzeit nicht. Lade die Rechnungen als PDF herunter und schick sie selbst (siehe [Getränkerechnung abrechnen](#getraenkerechnung)). Adressen kannst du trotzdem speichern. Wenn der Versand wieder geht und es bei einer Person trotzdem nicht klappt: Fehlt dort die E-Mail-Adresse?
 
 **Wie sieht eine Rechnung beim Empfänger aus?**
 Unter [Muster & Vorlagen](/muster) siehst du jedes Dokument mit Beispieldaten.

@@ -23,23 +23,24 @@ wie „Amtsübergabe" anlegen).
   1. **Einstieg** – wofür das System da ist, die drei Konten, Anmeldung, einmalige
      Einrichtung (Personen-Register mit E-Mail-Adressen).
   2. **Monatsablauf auf einen Blick** – Checkliste (GFM-Tasklist).
-  3. **Monatsanfang: Convent** – Inventur des Vormonats präsentieren (Inventur-Seite,
-     PDF/Excel). Hinweis: Die Inventur zeigt immer den *aktuellen* Stand → am Monatsende
-     bzw. vor der ersten Buchung des neuen Monats als PDF sichern.
+  3. **Zu jedem Convent** (kein fester Termin) – Kassenstände und Inventur vorlegen
+     (Inventur-Seite, PDF/Excel). Die Inventur hat keinen Stichtag, sie zeigt den Stand
+     am Convent-Tag → vorher alles eingeben, am Convent-Tag als PDF sichern und aufheben.
   4. **Laufend: Belege & Kassenbuch** – Beleg erfassen, Kategorie AH²/HV, AH²-
      Ausgabenkategorie, „Erstattung an", Buchung anlegen.
   5. **AH²- und HV-Abrechnung** – Belege zuordnen, exportieren (PDF/Excel/„ZIP für
      E-Mail"), einreichen, Status eingereicht → bezahlt; automatische Forderung gegen
      AH²-Bund/Heimverein.
   6. **Getränkerechnung** – sobald der Getränkewart die Liste schickt: Import, Namen
-     zuordnen, Rechnungen mailen, Aushang-Übersicht, Zahlungen „Beglichen", Getränkestopp.
+     zuordnen, Rechnungen als PDF verteilen (E-Mail-Versand aus dem System
+     funktioniert derzeit nicht → PDF je Person herunterladen und selbst schicken), Aushang-Übersicht, Zahlungen „Beglichen", Getränkestopp.
   7. **Nachschlagen** – Schuldenliste, allgemeine Rechnung, Muster & Vorlagen, häufige
      Fragen („Beleg lässt sich nicht bearbeiten" → steckt in einer Abrechnung).
   Jeder Schritt verlinkt direkt auf die passende Seite im System.
 
 ## Nicht-Ziele
 - Kontext-Links von jeder Seite ins passende Kapitel (möglicher Folgeschritt).
-- Stichtags-Inventur (eigenes Issue, nur im Text als Hinweis).
+- Stichtags-Inventur (die Inventur wird zu jedem Convent mit dem Tagesstand vorgelegt).
 - Admin-/Server-Themen (Deploy, Backup, `.env`) – bleiben in `README.md`/`docs/`.
 - Bilder/Screenshots-Upload im Handbuch.
 - Mehrbenutzer-Bearbeitung, Konfliktbehandlung, Rechte (ein Kassenwart, ein Passwort).

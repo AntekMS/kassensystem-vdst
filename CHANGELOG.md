@@ -12,6 +12,8 @@ daraus den Abschnitt der neuen Version.
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-24
+
 ### Added
 - **Handbuch** für den Kassenwart (neuer Punkt „Handbuch" in der Seitenleiste):
   erklärt die Aufgaben im Monatsablauf (Convent mit Inventur, Belege und
@@ -71,7 +73,8 @@ den GitHub-Issues dokumentiert.
 - Ghostscript läuft mit `-dSAFER`, Zeitlimit und nur auf Dateien ab 300 KB;
   das Paket regelmäßig aktualisieren (Image neu bauen).
 
-[Unreleased]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/AntekMS/kassensystem-vdst/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/AntekMS/kassensystem-vdst/releases/tag/v1.0.0

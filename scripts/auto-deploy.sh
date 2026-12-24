@@ -10,8 +10,11 @@
 # scripts/deploy.sh aus GENAU diesem Release ausführen.
 #
 # „Laufender Stand" = writable/deploy/laufend (Commit, den deploy.sh nach
-# ERFOLG schreibt), nicht HEAD: scheitert ein Deploy nach dem Checkout, steht
-# HEAD schon auf dem neuen Tag, obwohl er nicht läuft. Kein Server-Zugang von außen nötig, keine
+# ERFOLG schreibt), nie einfach HEAD: nach einem gescheiterten Deploy oder
+# einem manuellen `git checkout` ohne Deploy steht HEAD schon auf dem neuen
+# Tag, obwohl Image, Migrationen und Stempel fehlen. Fehlt die Datei, gilt
+# nur der Commit aus dem Versionsstempel (schreibt auch nur ein erfolgreicher
+# Deploy); sonst ist der Stand unbekannt und das Release wird deployt. Kein Server-Zugang von außen nötig, keine
 # Secrets bei GitHub, funktioniert auch hinter einem Router (nur ausgehend).
 #
 # Ruhig, wenn es nichts zu tun gibt (Cron mailt nur bei Ausgabe).
@@ -63,23 +66,25 @@ NEUESTER="$(git tag --list 'v*' --sort=-version:refname \
 [ -n "$NEUESTER" ] || exit 0
 ZIEL="$(git rev-parse "$NEUESTER^{commit}")"
 
-# Beim allerersten Lauf den jetzigen Stand festhalten — BEVOR ein Deploy
-# HEAD verschiebt (sonst gälte ein nach dem Checkout gescheiterter Deploy
-# als installiert)
-[ -f "$STATUS_DIR/laufend" ] || git rev-parse HEAD > "$STATUS_DIR/laufend"
-LAUFEND="$(cat "$STATUS_DIR/laufend")"
-[ "$LAUFEND" = "$ZIEL" ] && exit 0
+if [ -f "$STATUS_DIR/laufend" ]; then
+    LAUFEND="$(cat "$STATUS_DIR/laufend")"
+else
+    LAUFEND="$(sed -n 's/.*"commit":"\([0-9a-f]\{40\}\)".*/\1/p' "$REPO_DIR/writable/version.json" 2>/dev/null || true)"
+fi
+[ -n "$LAUFEND" ] && [ "$LAUFEND" = "$ZIEL" ] && exit 0
 
 # Schon einmal gescheitert → nicht in Dauerschleife erneut versuchen
 [ -f "$STATUS_DIR/fehlgeschlagen-$NEUESTER" ] && exit 0
 
 # Nie zurück und nie seitwärts: nur deployen, wenn der Tag den laufenden
-# Stand enthält (z.B. nicht nach einem Checkout von origin/small, das neuer
-# ist als der letzte Tag). Einmal melden, dann still.
-if ! git merge-base --is-ancestor "$LAUFEND" "$ZIEL" 2>/dev/null; then
+# Stand enthält (bei unbekanntem Stand: den ausgecheckten Code), z.B. nicht
+# nach einem Checkout von origin/small, das neuer ist als der letzte Tag.
+# Einmal melden, dann still.
+BASIS="${LAUFEND:-$(git rev-parse HEAD)}"
+if ! git merge-base --is-ancestor "$BASIS" "$ZIEL" 2>/dev/null; then
     if [ ! -f "$STATUS_DIR/uebersprungen-$NEUESTER" ]; then
         touch "$STATUS_DIR/uebersprungen-$NEUESTER"
-        log "$NEUESTER enthält den laufenden Stand ($(git rev-parse --short "$LAUFEND")) nicht" \
+        log "$NEUESTER enthält den laufenden Stand ($(git rev-parse --short "$BASIS")) nicht" \
             "— kein automatischer Deploy (wäre ein Rückschritt). Manuell: ./scripts/deploy.sh <tag>"
     fi
     exit 0
@@ -95,7 +100,7 @@ if ! grep -q '"draft": *false' <<< "$RELEASE" \
     exit 0
 fi
 
-log "Neue Version $NEUESTER gefunden (läuft: $(git describe --tags --always "$LAUFEND")) — Deploy startet"
+log "Neue Version $NEUESTER gefunden (läuft: $( [ -n "$LAUFEND" ] && git describe --tags --always "$LAUFEND" || echo unbekannt)) — Deploy startet"
 
 # deploy.sh aus dem ZIEL-Release ausführen, damit dessen Logik gilt
 if bash <(git show "$NEUESTER:scripts/deploy.sh") "$NEUESTER"; then

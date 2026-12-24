@@ -1084,3 +1084,170 @@ tfoot.table-light {
     color: var(--grau-600);
     font-size: .8rem;
 }
+
+/* ---------- Handbuch (Issue #117) ----------
+   Lesetypografie für gerendertes Markdown (.handbuch-text — auch in der
+   EasyMDE-Vorschau), Sprungmarken unter der mobilen Sticky-Topbar,
+   Darkmode für den Editor und eine Druckfassung ohne App-Chrome. */
+.handbuch-kapitel {
+    scroll-margin-top: 4.5rem;
+}
+
+.handbuch-inhalt ol {
+    padding-left: 1.25rem;
+    columns: 2 18rem;
+}
+
+.handbuch-text {
+    line-height: 1.6;
+}
+
+.handbuch-text > :last-child {
+    margin-bottom: 0;
+}
+
+.handbuch-text h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: .6rem;
+}
+
+.handbuch-text h3:first-child {
+    margin-top: 0;
+}
+
+.handbuch-text h4,
+.handbuch-text h5,
+.handbuch-text h6 {
+    font-size: .95rem;
+    font-weight: 600;
+    margin-top: 1.1rem;
+}
+
+.handbuch-text blockquote {
+    border-left: 3px solid var(--vdst-rot);
+    background: var(--grau-50);
+    padding: .6rem .9rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--grau-700);
+}
+
+.handbuch-text blockquote > :last-child {
+    margin-bottom: 0;
+}
+
+.handbuch-text code {
+    color: var(--vdst-rot-text);
+    background: var(--grau-100);
+    padding: .1rem .3rem;
+    border-radius: var(--radius-sm);
+}
+
+.handbuch-text table {
+    width: auto;
+    max-width: 100%;
+}
+
+.handbuch-text li:has(> input[type="checkbox"]) {
+    list-style: none;
+    margin-left: -1.25rem;
+}
+
+.handbuch-text li > input[type="checkbox"] {
+    margin-right: .45rem;
+    accent-color: var(--vdst-rot);
+}
+
+/* EasyMDE/CodeMirror an die Tokens hängen (wirkt in beiden Themes).
+   Präfix .app-body: easymde.min.css wird NACH app.css geladen und gewänne
+   sonst bei gleicher Spezifität. */
+.app-body .EasyMDEContainer .CodeMirror {
+    background: var(--surface);
+    color: var(--grau-900);
+    border-color: var(--grau-300);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.app-body .EasyMDEContainer .CodeMirror-cursor {
+    border-left-color: var(--grau-900);
+}
+
+.app-body .EasyMDEContainer .CodeMirror-selected,
+.app-body .EasyMDEContainer .CodeMirror-focused .CodeMirror-selected {
+    background: var(--grau-200);
+}
+
+.app-body .EasyMDEContainer .editor-toolbar {
+    background: var(--grau-50);
+    border-color: var(--grau-300);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    opacity: 1;
+}
+
+.app-body .EasyMDEContainer .editor-toolbar button {
+    color: var(--grau-700);
+}
+
+.app-body .EasyMDEContainer .editor-toolbar button:hover,
+.app-body .EasyMDEContainer .editor-toolbar button.active {
+    background: var(--grau-200);
+    border-color: var(--grau-300);
+}
+
+.app-body .EasyMDEContainer .editor-toolbar i.separator {
+    border-left-color: var(--grau-300);
+    border-right-color: transparent;
+}
+
+.app-body .EasyMDEContainer .editor-preview {
+    background: var(--surface);
+    color: var(--grau-900);
+}
+
+.app-body .EasyMDEContainer .cm-header-3 {
+    font-size: 1.15em;
+}
+
+/* Druckfassung (Knopf „Drucken / als PDF"): nur das Handbuch, ohne Chrome */
+@media print {
+    .app-sidebar,
+    .app-topbar,
+    .alert {
+        display: none !important;
+    }
+
+    .app-content {
+        margin: 0 !important;
+    }
+
+    .main-content {
+        padding: 0;
+    }
+
+    .handbuch .card {
+        border: 0;
+        box-shadow: none;
+    }
+
+    .handbuch .card-header,
+    .handbuch .card-body {
+        padding-left: 0;
+        padding-right: 0;
+        background: transparent;
+    }
+
+    .handbuch-kapitel {
+        break-before: page;
+    }
+
+    .handbuch-kapitel h2 {
+        break-after: avoid;
+    }
+
+    .handbuch-text a,
+    .handbuch-inhalt a {
+        color: inherit;
+        text-decoration: none;
+    }
+}

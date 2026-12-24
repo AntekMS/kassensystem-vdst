@@ -126,6 +126,57 @@ function bindAhKategorieSchalter(schalter) {
     sync();
 }
 
+// Markdown-Editor mit Werkzeugleiste fürs Handbuch (Issue #117).
+// EasyMDE wird nur auf der Bearbeiten-Seite per CDN geladen; fehlt es (offline,
+// CDN blockiert), bleibt das normale Textfeld — Speichern geht trotzdem.
+// Bewusst: keine Rechtschreib-Wörterbücher und kein Font Awesome nachladen
+// (Icons = Bootstrap Icons, Rechtschreibprüfung = die des Browsers).
+function bindMarkdownEditor(textarea) {
+    if (typeof window.EasyMDE !== 'function') {
+        return;
+    }
+    const E = window.EasyMDE;
+    const knopf = function (name, action, icon, title) {
+        return { name: name, action: action, className: 'bi ' + icon, title: title };
+    };
+    const checkliste = function (editor) {
+        const cm = editor.codemirror;
+        const von = cm.getCursor('from').line;
+        const bis = cm.getCursor('to').line;
+        for (let zeile = von; zeile <= bis; zeile++) {
+            cm.replaceRange('- [ ] ', { line: zeile, ch: 0 });
+        }
+        cm.focus();
+    };
+
+    new E({
+        element: textarea,
+        forceSync: true,
+        spellChecker: false,
+        nativeSpellcheck: true,
+        inputStyle: 'contenteditable',
+        autoDownloadFontAwesome: false,
+        status: false,
+        minHeight: '360px',
+        previewClass: ['editor-preview', 'handbuch-text'],
+        toolbar: [
+            knopf('bold', E.toggleBold, 'bi-type-bold', 'Fett'),
+            knopf('italic', E.toggleItalic, 'bi-type-italic', 'Kursiv'),
+            knopf('heading', E.toggleHeading3, 'bi-type-h3', 'Zwischenüberschrift'),
+            '|',
+            knopf('unordered-list', E.toggleUnorderedList, 'bi-list-ul', 'Liste'),
+            knopf('ordered-list', E.toggleOrderedList, 'bi-list-ol', 'Nummerierte Liste'),
+            knopf('checklist', checkliste, 'bi-check2-square', 'Checkliste'),
+            '|',
+            knopf('link', E.drawLink, 'bi-link-45deg', 'Link'),
+            // Name wird zur CSS-Klasse des Knopfs — "table" kollidiert mit Bootstraps .table
+            knopf('tabelle', E.drawTable, 'bi-table', 'Tabelle'),
+            '|',
+            knopf('preview', E.togglePreview, 'bi-eye', 'Vorschau')
+        ]
+    });
+}
+
 // ===== Darkmode-Umschalter =====
 
 // Icon/aria-pressed aller .js-theme-toggle-Buttons an den aktuellen Theme-Wert angleichen
@@ -170,6 +221,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('input.js-betrag-format').forEach(bindBetragFormat);
     document.querySelectorAll('select.js-autosubmit').forEach(bindAutoSubmit);
     document.querySelectorAll('select.js-ah-kategorie-schalter').forEach(bindAhKategorieSchalter);
+    document.querySelectorAll('textarea.js-markdown-editor').forEach(bindMarkdownEditor);
+    document.querySelectorAll('.js-drucken').forEach(function (button) {
+        button.addEventListener('click', function () { window.print(); });
+    });
     document.querySelectorAll('.js-theme-toggle').forEach(bindThemeToggle);
     syncThemeToggleIcons(document.documentElement.getAttribute('data-bs-theme'));
 

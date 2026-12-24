@@ -23,7 +23,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- VDSt Design-System (einzige Theme-Quelle) -->
-    <link href="<?= base_url('css/app.css') ?>?v=12" rel="stylesheet">
+    <link href="<?= base_url('css/app.css') ?>?v=13" rel="stylesheet">
 
     <?= $this->renderSection('styles') ?>
 </head>
@@ -65,6 +65,10 @@
         <a class="app-nav-link <?= strpos(uri_string(), 'muster') === 0 ? 'active' : '' ?>"
            href="<?= base_url('/muster') ?>">
             <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Muster &amp; Vorlagen
+        </a>
+        <a class="app-nav-link <?= strpos(uri_string(), 'handbuch') === 0 ? 'active' : '' ?>"
+           href="<?= base_url('/handbuch') ?>">
+            <i class="bi bi-book" aria-hidden="true"></i> Handbuch
         </a>
 
         <div class="app-nav-group">Abrechnungen</div>
@@ -168,7 +172,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- Gemeinsames Kassensystem-JS -->
-<script src="<?= base_url('js/app.js') ?>?v=3"></script>
+<script src="<?= base_url('js/app.js') ?>?v=4"></script>
 
 <?= $this->renderSection('scripts') ?>
 </body>

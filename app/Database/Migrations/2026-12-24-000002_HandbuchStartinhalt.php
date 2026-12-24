@@ -102,7 +102,7 @@ Normalerweise am Monatsende – wann der Getränkewart die Liste eben schickt.
 
 - [ ] Getränkerechnung [importieren](/schulden/import)
 - [ ] Rechnungen per E-Mail an die Aktiven verschicken, Übersicht aushängen
-- [ ] Eingehende Zahlungen als „Beglichen" markieren
+- [ ] Eingehende Zahlungen als „Beglichen“ markieren
 MD],
             ['convent', 'Monatsanfang: Inventur auf dem Convent', <<<'MD'
 Am Anfang jedes Monats ist Convent. Dort präsentierst du die **Kassenstände** und die **Inventur des Vormonats**.
@@ -115,7 +115,7 @@ Die Seite [Inventur](/inventur) zeigt den *aktuellen Bestand des Kassenwarts*:
 - **+ Forderungen** – was andere dem Verein schulden (z.B. offene Getränkerechnungen, eingereichte Abrechnungen bei AH²-Bund/Heimverein)
 - **− Verbindlichkeiten** – was der Verein anderen schuldet (z.B. Auslagen, die du noch erstatten musst)
 
-### Wichtig: Die Inventur ist immer „jetzt"
+### Wichtig: Die Inventur ist immer „jetzt“
 
 Die Inventur rechnet immer mit dem **heutigen Stand**. Sie lässt sich nicht nachträglich für einen Stichtag ausrechnen. Deshalb:
 
@@ -166,15 +166,15 @@ Aus den berechtigten Belegen eines Monats erstellst du je eine Abrechnung für d
 
 ### 1. Abrechnung anlegen
 
-Unter [AH² Abrechnungen](/abrechnungen/ah) bzw. [HV Abrechnungen](/abrechnungen/hv) → *Neue Abrechnung*: Monat wählen, optional Titel und Notizen. Mit dem Häkchen **„Alle verfügbaren Belege direkt übernehmen"** landen alle passenden Belege sofort in der Abrechnung.
+Unter [AH² Abrechnungen](/abrechnungen/ah) bzw. [HV Abrechnungen](/abrechnungen/hv) → *Neue Abrechnung*: Monat wählen, optional Titel und Notizen. Mit dem Häkchen **„Alle verfügbaren Belege direkt übernehmen“** landen alle passenden Belege sofort in der Abrechnung.
 
 Pro Monat gibt es je Bund genau eine Abrechnung.
 
 ### 2. Belege zuordnen
 
-In der Abrechnung über *Belege verwalten* weitere Belege hinzufügen oder entfernen („Alle hinzufügen" übernimmt alles Verfügbare). Die Gesamtsumme rechnet das System selbst.
+In der Abrechnung über *Belege verwalten* weitere Belege hinzufügen oder entfernen („Alle hinzufügen“ übernimmt alles Verfügbare). Die Gesamtsumme rechnet das System selbst.
 
-Bei AH² zeigt die Vorschau **„Ausgaben nach Kategorie"**. Fehlt bei einem Beleg die Ausgabenkategorie, kannst du sie dort direkt nachtragen.
+Bei AH² zeigt die Vorschau **„Ausgaben nach Kategorie“**. Fehlt bei einem Beleg die Ausgabenkategorie, kannst du sie dort direkt nachtragen.
 
 ### 3. Exportieren
 
@@ -229,7 +229,7 @@ Nach dem Import landest du auf der **Versand-Seite**:
 Zahlt jemand seine Getränke, gibt es zwei Wege:
 
 - **Bar oder per Überweisung aufs Konto:** Buchung im Kassenbuch mit *Schuld ausgleichen* (siehe [Belege und Kassenbuch](#belege-kassenbuch)).
-- **Schnell:** in der [Schuldenliste](/schulden) bei der Person **„Beglichen"** klicken – das gleicht die gesamte offene Getränkeforderung aus. Ein Klick auf „Rückgängig" nimmt es zurück. Mit „Alle Getränke begleichen" geht das für alle auf einmal (z.B. nach dem Lastschrifteinzug).
+- **Schnell:** in der [Schuldenliste](/schulden) bei der Person **„Beglichen“** klicken – das gleicht die gesamte offene Getränkeforderung aus. Ein Klick auf „Rückgängig“ nimmt es zurück. Mit „Alle Getränke begleichen“ geht das für alle auf einmal (z.B. nach dem Lastschrifteinzug).
 
 ### Getränkestopp
 

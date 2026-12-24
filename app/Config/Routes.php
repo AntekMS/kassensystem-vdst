@@ -95,6 +95,19 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
     $routes->get('muster', 'MusterController::index');
     $routes->get('muster/(:segment)', 'MusterController::zeige/$1');
 
+    // Kassenwart-Handbuch (Issue #117): lesen, bearbeiten, Versionen
+    $routes->group('handbuch', function ($routes) {
+        $routes->get('/', 'HandbuchController::index');
+        $routes->get('create', 'HandbuchController::create');
+        $routes->post('store', 'HandbuchController::store');
+        $routes->get('edit/(:num)', 'HandbuchController::edit/$1');
+        $routes->post('update/(:num)', 'HandbuchController::update/$1');
+        $routes->post('delete/(:num)', 'HandbuchController::delete/$1');
+        $routes->post('move/(:num)', 'HandbuchController::move/$1');
+        $routes->get('versionen/(:num)', 'HandbuchController::versionen/$1');
+        $routes->post('restore/(:num)', 'HandbuchController::restore/$1');
+    });
+
     // ==================== AH²- UND HV-ABRECHNUNGEN ====================
     foreach (['ah' => 'AhAbrechnungenController', 'hv' => 'HvAbrechnungenController'] as $typ => $controller) {
         $routes->group("abrechnungen/{$typ}", function ($routes) use ($controller) {
